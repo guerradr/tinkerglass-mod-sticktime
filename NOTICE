@@ -1,0 +1,23 @@
+# StickTime (`guerradr_sticktime`) — NOTICE
+
+This repository is a Tinkerglass mod: a self-contained package plus its sources. It combines
+components under two compatible free-software copyleft licenses; every file keeps its own
+header/license file:
+
+- **GPL-2.0-only**: `sticktime_sim` (the simulator program) — `src/main.c`, `src/sim_shm.*`,
+  `src/input_tg.*`, `src/keys_sock.*`, `src/video_tg.*`, `src/assets.*`, `src/assets_embed.*`,
+  and everything under `vendor/sticktime-pi/` (StickTime Pi C host, pinned commit
+  `b78dd72bd3b59fbada63911388adf34db9209b3d`) and the StickTime game in
+  `assets/sd/SCRIPTS/TOOLS/` (pinned commit `648e0b9f744c4145902052f723863af6e4e3eb27`).
+  License texts: `vendor/sticktime-pi/LICENSE`, `vendor/sticktime/LICENSE` (GPL-2.0).
+- **AGPL-3.0-or-later**: `sticktime_ui` and this repository's toolkit copy —
+  `src/ui_main.c`, `src/frame_abi.h` (that one file is CC0, a plain data-layout definition),
+  `mod.json`, `test/`, `tools/`, and `vendor/tgkit/` (a pinned copy of the Tinkerglass UI
+  toolkit, AGPL-3.0-or-later). License text: `LICENSE`.
+
+`sticktime_sim` links no Tinkergarten SDK code; `sticktime_ui` links the AGPL toolkit. The two
+are separate programs that talk over a frame file and a key socket in the mod's run directory
+(`src/frame_abi.h`).
+
+Third-party components inside the vendored parts keep their own licenses; see
+`THIRD-PARTY-NOTICES` and `vendor/PROVENANCE.md` / `vendor/tgkit/PROVENANCE.md`.

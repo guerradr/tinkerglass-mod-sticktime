@@ -1,0 +1,86 @@
+{
+  "$schema": "https://tinkerglass.org/contract/mod.schema.json",
+  "schema": 3,
+  "sdk": "^1.6.0",
+  "id": "guerradr_sticktime",
+  "name": "StickTime",
+  "version": "0.1.0",
+  "summary": "StickTime FPV simulator, flown with an ELRS radio through ELRS Joy.",
+  "description": "Runs the StickTime FPV simulator (the StickTime Pi C host with the StickTime Lua game unchanged) full screen on the Goggles 3. It reads only the 84-byte RC snapshot stream of the ELRS Joy mod (run/guerradr_elrs_joy/stream.sock); turn ELRS Joy on first and close ELRS Sticks. The sticks fly the quad, the goggle joystick opens and navigates the menus, and the screen shows FAILSAFE when the RC link drops. Beta: tested on the Goggles 3 (firmware 01.00.1600, Tinkerglass 0.5.0 / SDK 1.6.0) with a real ELRS TX on the goggles hotspot.",
+  "authors": [{ "name": "adigu", "github": "https://github.com/guerradr" }],
+  "license": "GPL-2.0-only (sticktime_sim, vendored StickTime Pi); AGPL-3.0-or-later (sticktime_ui)",
+  "links": {
+    "source": "https://github.com/guerradr/tinkerglass-mod-sticktime",
+    "issues": "https://github.com/guerradr/tinkerglass-mod-sticktime/issues"
+  },
+  "platforms": { "zv902": ">=1.0.1600" },
+  "requires": { "guerradr_elrs_joy": ">=0.1.0" },
+  "maturity": "beta",
+  "default": false,
+  "images": ["images/sticktime-bando.png"],
+  "capabilities": [
+    "full-screen StickTime FPV simulator app",
+    "reads the ELRS Joy stream socket (84-byte ELRJ records, ABI v1)",
+    "writes a frame file and a key socket in its run dir"
+  ],
+  "build": {
+    "bins": {
+      "sticktime_sim": {
+        "src": [
+          "src/main.c",
+          "src/sim_shm.c",
+          "src/input_tg.c",
+          "src/keys_sock.c",
+          "src/video_tg.c",
+          "src/assets.c",
+          "src/assets_embed.c",
+          "vendor/sticktime-pi/host/src/*.c",
+          "vendor/sticktime-pi/host/third_party/lua/*.c"
+        ],
+        "include": [
+          "src",
+          "vendor/sticktime-pi/host/src",
+          "vendor/sticktime-pi/host/third_party",
+          "vendor/sticktime-pi/host/third_party/lua"
+        ],
+        "cflags": [
+          "-DLUA_32BITS",
+          "-DLUA_FLOORN2I=1",
+          "-DLUA_COMPAT_5_2",
+          "-DLUA_USE_POSIX",
+          "-DSTP_VERSION=\"sticktime-gt-0.1.0\""
+        ],
+        "libs": ["m"]
+      },
+      "sticktime_ui": {
+        "src": [
+          "src/ui_main.c",
+          "vendor/tgkit/ui.c",
+          "vendor/tgkit/draw.c",
+          "vendor/tgkit/tgc.c"
+        ],
+        "include": ["src", "vendor/tgkit"],
+        "libs": ["dl", "m"]
+      }
+    }
+  },
+  "menu": [
+    {
+      "label": "StickTime",
+      "subtitle": "StickTime FPV simulator (ELRS Joy on, ELRS Sticks closed)",
+      "run": "sticktime_ui",
+      "priority": 320,
+      "kind": "app",
+      "page_label": "Open"
+    }
+  ],
+  "home": {
+    "order": 45,
+    "glyph": "display",
+    "idle": "Off",
+    "hint": "Open StickTime from Mods > StickTime",
+    "card": true,
+    "footer": "StickTime"
+  },
+  "page": { "status": true }
+}
