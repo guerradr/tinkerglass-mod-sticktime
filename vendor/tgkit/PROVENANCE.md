@@ -1,5 +1,5 @@
-# Vendored Tinkergarten UI toolkit (tgkit) - provenance and local changes
-Source: the Tinkergarten checkout at `vendor/tinkerglass` (repository
+# Vendored Tinkerglass UI toolkit (tgkit) - provenance and local changes
+Source: the Tinkerglass checkout at `vendor/tinkerglass` (repository
 <https://github.com/tinkerglass-org/tinkerglass>), commit
 `63d0d18d4b74dd62e8d30a77ecb0de7f078c8d91`, SDK 1.6.0 (Goggles 3 / `zv902`, firmware 01.00.1600).
 License: AGPL-3.0-or-later (the repository root `LICENSE`; every file keeps its upstream SPDX
@@ -80,6 +80,6 @@ Measured on the Goggles 3 (firmware 01.00.1600): mono 640x360 canvas `tg_ui_pres
 (scalar 1080p conversion ~26 ms, NV12 copy ~3 ms) vs ~7 ms direct present, UI 58-60 fps. Stereo
 device numbers: see `sticktime/README.md` "Performance" and `STATUS.md`.
 
-Upstreaming these converters to the Tinkergarten toolkit is a possible later contribution; once
+Upstreaming these converters to the Tinkerglass toolkit is a possible later contribution; once
 a released toolkit includes an equivalent, the mod can drop this folder and go back to
 `"use": ["ui"]`.

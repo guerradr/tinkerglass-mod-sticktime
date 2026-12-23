@@ -8,7 +8,7 @@ This mod vendors two GPL-2.0-only upstream projects from GitHub `juricabi`:
 | StickTime (Lua game) | https://github.com/juricabi/sticktime | `648e0b9f744c4145902052f723863af6e4e3eb27` (game v1.11.0) | `vendor/sticktime/LICENSE` (GPL-2.0-only) | `assets/sd/SCRIPTS/TOOLS/StickTime.lua` + `StickTimeTracks/`, `StickTimeGhosts/` (the color edition; the Lua game carries a stereo patch, see below) |
 
 Nothing in `sticktime_sim` (these files, `src/{main,sim_shm,input_tg,input_dji,rc_input,keys_sock,video_tg,assets,assets_embed}.c`
-and `src/*.h` except `frame_abi.h`) uses the Tinkergarten SDK; `sticktime_ui`
+and `src/*.h` except `frame_abi.h`) uses the Tinkerglass SDK; `sticktime_ui`
 (`src/ui_main.c`, `src/tg_config.c`) is AGPL-3.0-or-later and includes no sticktime-pi code.
 `src/frame_abi.h` is a plain data-layout definition (CC0) shared by both programs.
 
@@ -33,7 +33,7 @@ WiFi joystick inputs (`input_evdev.*`, `input_wifi.*`), the DRM/fbdev video back
 
 | File | Change | Why |
 |---|---|---|
-| `host/src/main.c` | replaced by `src/main.c` | Tinkergarten launch (assets, run dir, tg video, key socket, ELRS stream, `--size`, `--ipd`, `--input`), no web/audio/VTX/console |
+| `host/src/main.c` | replaced by `src/main.c` | Tinkerglass launch (assets, run dir, tg video, key socket, ELRS stream, `--size`, `--ipd`, `--input`), no web/audio/VTX/console |
 | `host/src/host.c`, `host.h` | removed web/audio/VTX/evdev/WiFi glue and the GPU helper; added the RC input selector (`rc_input_*`, ELRS stream `input_tg.c` or the DJI RC stub `input_dji.c`) and `keys_sock` input sources; `frame_path`/`stream_path`/`keys_path`/`input_source` options; `host_options_t.ipd` (stereo eye baseline -> `ecfg.stereo_ipd`); `video_config_from_settings` passes the frame path in `device` | the goggle mod has no audio/web/VTX/evdev; input is the ELRS Joy stream / goggle keys; mono/stereo size and input source come from the UI config |
 | `host/src/etx.c`, `etx.h` | `etx_config_t.stereo_ipd`: when > 0, the globals `STICKTIME_STEREO = true` and `STICKTIME_IPD = stereo_ipd` (metres) are set in `setup_state()` before the game chunk loads (alongside the existing `STICKTIME_AV`/`STICKTIME_TEST`/`STICKTIME_LAT` pre-load globals) | the Lua stereo patch reads them at load time (its layout and lcd wrappers are set up there) |
 | `host/src/video.c` | `video_open` dispatches only `tg` (default), `png`, `none` | no DRM/fbdev on the goggle; headless backends stay for tests |
@@ -89,7 +89,7 @@ The upstream unit tests and scenarios were run against the ported host on the de
 - `sticktime_sim` (sim + vendored sticktime-pi + Lua): GPL-2.0-only.
 - `sticktime/assets/sd/SCRIPTS/TOOLS/StickTime.lua`: GPL-2.0-only (StickTime, patched for stereo).
 - `sticktime_ui` (`src/ui_main.c`, `src/tg_config.c`, `mod.json` glue): AGPL-3.0-or-later (uses the
-  Tinkergarten UI toolkit: a pinned copy with local changes lives in `vendor/tgkit/`, see
+  Tinkerglass UI toolkit: a pinned copy with local changes lives in `vendor/tgkit/`, see
   `vendor/tgkit/PROVENANCE.md`).
 - `src/frame_abi.h`: CC0 (pure ABI description).
 - Lua 5.3.6: MIT. stb_truetype / stb_image_write: public domain or MIT. Roboto: SIL OFL 1.1.

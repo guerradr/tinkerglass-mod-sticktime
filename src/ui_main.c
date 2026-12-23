@@ -1,11 +1,11 @@
-/* sticktime_ui: the Tinkergarten front end of StickTime.
+/* sticktime_ui: the Tinkerglass front end of StickTime.
  *
  * Opens a full-screen tg_ui app (tg_ui_open/tg_ui_close take and release the display lease),
  * starts the GPL sticktime_sim child program next to this binary, shows the RGB565 frames it
  * publishes in the run dir's frame file (frame_abi.h), forwards the goggle buttons over the key
  * socket, and overlays the RC link state (FAILSAFE / waiting for RC).
  *
- * This program is AGPL-3.0-or-later (it uses the Tinkergarten UI toolkit). It never links or
+ * This program is AGPL-3.0-or-later (it uses the Tinkerglass UI toolkit). It never links or
  * includes any sticktime-pi code; the ABI header frame_abi.h is a plain data-layout definition.
  */
 #ifndef _GNU_SOURCE

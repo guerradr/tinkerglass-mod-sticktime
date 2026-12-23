@@ -1,4 +1,4 @@
-/* sticktime_sim: the StickTime Pi host ported to the Tinkergarten mod layout.
+/* sticktime_sim: the StickTime Pi host ported to the Tinkerglass mod layout.
  *
  *   sticktime_sim [--base DIR] [--video tg|png|none] [--size WxH] [--frames N]
  *                 [--stream PATH] [--keys PATH] [--frame PATH] [--scenario FILE]
@@ -12,7 +12,7 @@
  * "png" and "none" are for host tests. Input comes from ELRS Joy's stream.sock (input_tg.c) and
  * key bytes from sticktime_ui (keys_sock.c).
  *
- * GPL-2.0-only: this program and its sources contain no Tinkergarten SDK code (no `use` in
+ * GPL-2.0-only: this program and its sources contain no Tinkerglass SDK code (no `use` in
  * mod.json); the SDK-using UI bridge is the separate AGPL program sticktime_ui.
  */
 #include "app.h"

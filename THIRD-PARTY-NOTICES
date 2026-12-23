@@ -13,6 +13,6 @@ StickTime game (assets/sd/SCRIPTS/TOOLS/StickTime.lua) - GPL-2.0-only
   https://github.com/juricabi/sticktime, commit 648e0b9f744c4145902052f723863af6e4e3eb27 (v1.11.0)
   License: vendor/sticktime/LICENSE
 
-Tinkergarten UI toolkit copy (vendor/tgkit) - AGPL-3.0-or-later
+Tinkerglass UI toolkit copy (vendor/tgkit) - AGPL-3.0-or-later
   https://github.com/tinkerglass-org/tinkerglass, commit 63d0d18d4b74dd62e8d30a77ecb0de7f078c8d91 (SDK 1.6.0)
   License: LICENSE (AGPL-3.0-or-later); local changes listed in vendor/tgkit/PROVENANCE.md

@@ -15,7 +15,7 @@ header/license file:
   `mod.json`, `test/`, `tools/`, and `vendor/tgkit/` (a pinned copy of the Tinkerglass UI
   toolkit, AGPL-3.0-or-later). License text: `LICENSE`.
 
-`sticktime_sim` links no Tinkergarten SDK code; `sticktime_ui` links the AGPL toolkit. The two
+`sticktime_sim` links no Tinkerglass SDK code; `sticktime_ui` links the AGPL toolkit. The two
 are separate programs that talk over a frame file and a key socket in the mod's run directory
 (`src/frame_abi.h`).
 

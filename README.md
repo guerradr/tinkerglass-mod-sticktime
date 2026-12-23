@@ -1,4 +1,4 @@
-# StickTime for the DJI Goggles 3 (Tinkergarten mod `guerradr_sticktime`)
+# StickTime for the DJI Goggles 3 (Tinkerglass mod `guerradr_sticktime`)
 
 <p align="center">
   <img src="images/sticktime-logo.webp" alt="StickTime — FPV simulator for DJI Goggles 3" width="420">
@@ -11,7 +11,7 @@ with your own ExpressLRS radio through the **ELRS Joy** mod's RC stream.
 This mod packages juricabi's [StickTime Pi](https://github.com/juricabi/sticktime-pi) C host
 (EdgeTX Lua API, RGB565 renderer, Lua 5.3) and the
 [StickTime](https://github.com/juricabi/sticktime) v1.11.0 Lua game (plus a small local stereo
-patch, see `vendor/PROVENANCE.md`) and wires it into Tinkergarten's full-screen app lifecycle.
+patch, see `vendor/PROVENANCE.md`) and wires it into Tinkerglass's full-screen app lifecycle.
 All credit for StickTime's design, game and simulation belongs to juricabi — see
 [Credits](#credits).
 
@@ -119,7 +119,7 @@ src/ui_main.c        sticktime_ui (AGPL-3.0-or-later): full-screen tg_ui app, sp
                      frames for the real FPS counter (game Show FPS setting -> tg_ui_set_fps)
 vendor/sticktime-pi/ pinned StickTime Pi C host (GPL-2.0-only, see vendor/PROVENANCE.md)
 vendor/sticktime/    pinned StickTime license and stereo.patch (the game patch diff)
-vendor/tgkit/        pinned Tinkergarten UI toolkit (AGPL-3.0-or-later) with local changes: the
+vendor/tgkit/        pinned Tinkerglass UI toolkit (AGPL-3.0-or-later) with local changes: the
                      direct RGB565 -> NV12 presenter, the stereo two-plane path and the FPS
                      overlay box on the NV12 planes (see vendor/tgkit/PROVENANCE.md)
 assets/sd/SCRIPTS/TOOLS/  StickTime.lua (v1.11.0 + stereo patch + game FPS draw removed) + StickTimeTracks/ + StickTimeGhosts/
