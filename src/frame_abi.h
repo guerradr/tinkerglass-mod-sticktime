@@ -31,6 +31,9 @@
 #define ST_FRAME_FLAG_FAILSAFE  2u      /* ELRS failsafe (link_ok = 0 or stamp older than 150 ms) */
 #define ST_FRAME_FLAG_NO_RC     4u      /* no ELRS stream connected / no record yet */
 #define ST_FRAME_FLAG_GAME_ERR  8u      /* the game is showing its error screen */
+#define ST_FRAME_FLAG_STEREO_SBS 16u    /* the frame is two eyes side by side: left eye in
+                                         * x [0, width/2), right eye in x [width/2, width);
+                                         * height is the per-eye height (added in 0.2.0) */
 
 typedef struct {
   uint32_t magic;       /* offset 0: ST_FRAME_MAGIC */

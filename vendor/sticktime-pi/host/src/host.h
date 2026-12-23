@@ -9,7 +9,7 @@
 #include "app.h"
 #include "etx.h"
 #include "input.h"
-#include "input_tg.h"
+#include "rc_input.h"
 #include "lcd.h"
 #include "nav.h"
 #include "settings.h"
@@ -30,6 +30,9 @@ typedef struct {
   const char *stream_path;     /* ELRS Joy stream socket (NULL = $TG_RUN_ROOT/guerradr_elrs_joy/stream.sock) */
   const char *keys_path;       /* key socket path (NULL = $TG_RUN_ROOT/guerradr_sticktime/keys.sock) */
   const char *frame_path;      /* tg video frame file (NULL = $TG_RUN_ROOT/guerradr_sticktime/frame) */
+  float ipd;                   /* stereo eye baseline in metres; 0 = mono. Sets STICKTIME_STEREO /
+                                  STICKTIME_IPD for the StickTime Lua patch (SBS frame: 2 * eye width) */
+  const char *input_source;    /* "auto" (NULL), "elrs_wifi" or "dji_rc" (stub): rc_input.h */
   bool no_inputs;              /* don't open the stream or the key socket (scenarios, tests) */
   bool no_web;
   bool test_hooks;             /* STICKTIME_TEST = {} (always on: the menus by sticks need the state) */
@@ -89,7 +92,7 @@ typedef struct host {
   int cur_src;
   nav_t nav;
   nav_config_t navc;
-  tg_input_t *tg;              /* ELRS Joy stream input */
+  rc_input_t *tg;              /* RC input (rc_input.c: ELRS Joy stream or DJI RC stub) */
   keys_sock_t *keys;           /* key socket from sticktime_ui */
   /* game */
   int game_state;

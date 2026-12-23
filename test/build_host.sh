@@ -12,7 +12,7 @@ mkdir -p "$OUT"
 
 V="$MOD/vendor/sticktime-pi/host"
 CFLAGS="-std=gnu11 -O2 -g -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -Wno-format
-  -DSTP_VERSION=\"sticktime-gt-0.1.0\"
+  -DSTP_VERSION=\"sticktime-gt-0.2.0\"
   -DLUA_32BITS -DLUA_FLOORN2I=1 -DLUA_COMPAT_5_2 -DLUA_USE_POSIX
   -I$V/third_party/lua -I$V/third_party -I$V/src -I$MOD/src"
 # shellcheck disable=SC2086
@@ -26,7 +26,7 @@ for f in app etx font gpu input lcd nav par plat scenario settings sys video vid
   SIM_SRC="$SIM_SRC $V/src/$f.c"
 done
 for f in $LUA; do SIM_SRC="$SIM_SRC $V/third_party/lua/$f.c"; done
-for f in main sim_shm input_tg keys_sock video_tg assets assets_embed; do
+for f in main sim_shm input_tg input_dji rc_input keys_sock video_tg assets assets_embed; do
   SIM_SRC="$SIM_SRC $MOD/src/$f.c"
 done
 
@@ -39,7 +39,7 @@ TG=${TG_CHECKOUT:-$ROOT/vendor/tinkerglass}
 echo "== cc sticktime_ui (host, -DTG_HOST) =="
 "$CC" -DTG_HOST -O2 -g -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -std=gnu11 \
   -I "$TG/device/sdk" -I "$TG/device/runtime/common" -I "$MOD/src" -I "$MOD/vendor/tgkit" \
-  -o "$OUT/sticktime_ui$EXE" "$MOD/src/ui_main.c" \
+  -o "$OUT/sticktime_ui$EXE" "$MOD/src/ui_main.c" "$MOD/src/tg_config.c" \
   "$MOD/vendor/tgkit/ui.c" "$MOD/vendor/tgkit/draw.c" "$MOD/vendor/tgkit/tgc.c" -lm -lpthread -ldl
 echo "built $OUT/sticktime_ui$EXE"
 
@@ -50,4 +50,8 @@ $CC $TFLAGS -o "$OUT/input_tg_test$EXE" "$MOD/test/input_tg_test.c" "$MOD/src/in
 $CC $TFLAGS -o "$OUT/stream_replay$EXE" "$MOD/test/stream_replay.c" $LIBS
 $CC $TFLAGS -o "$OUT/frame_read$EXE" "$MOD/test/frame_read.c" $LIBS
 $CC $TFLAGS -o "$OUT/key_send$EXE" "$MOD/test/key_send.c" $LIBS
+$CC -DTG_HOST -O2 -g -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -std=gnu11 \
+  -I "$TG/device/sdk" -I "$TG/device/runtime/common" -I "$MOD/vendor/tgkit" \
+  -o "$OUT/nv12_test$EXE" "$MOD/test/nv12_test.c" \
+  "$MOD/vendor/tgkit/draw.c" "$MOD/vendor/tgkit/tgc.c" -lm -lpthread -ldl
 echo "built host test tools in $OUT"

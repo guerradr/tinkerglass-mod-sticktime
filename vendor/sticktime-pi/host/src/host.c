@@ -144,6 +144,9 @@ static void set_frame_dt(host_t *h) {
   if (h->frame_dt_us > 0) etx_set_global_number(h->etx, "STICKTIME_DT", (double)h->frame_dt_us / 1000.0);
 }
 
+/* STICKTIME_STEREO / STICKTIME_IPD (sticktime mod): the game's stereo patch reads them at load
+ * time (ecfg.stereo_ipd), see etx.h. */
+
 int host_reload_game(host_t *h) {
   nav_reset(&h->nav);
   h->nav_pending = 0;
@@ -152,6 +155,7 @@ int host_reload_game(host_t *h) {
   plat_strlcpy(h->script, settings_get(h->set, "script"), sizeof h->script);
   h->ecfg.script = h->script;
   h->ecfg.stick_mode = settings_get_int(h->set, "stick_mode", 2, 1, 4);
+  h->ecfg.stereo_ipd = h->opt.ipd > 0 ? (double)h->opt.ipd : 0;
   /* STICKTIME_AV: composite now (a recovered display may be another connector) */
   const video_info_t *vi = video_get_info(h->video);
   h->ecfg.av = h->av_override ? h->av_override > 0 : vi ? vi->composite : h->vinfo.composite;
@@ -312,7 +316,7 @@ int host_init(host_t *h, app_t *app, const host_options_t *opt) {
     h->src[SLOT_TG].kind = INSRC_WIFI;
     h->src[SLOT_TG].nch = INPUT_CH;
     h->src[SLOT_TG].present = false;
-    h->tg = tg_input_open(opt->stream_path);
+    h->tg = rc_input_open(opt->input_source, opt->stream_path);
     char kerr[160] = "";
     h->keys = keys_sock_open(opt->keys_path, kerr, sizeof kerr);
     if (h->keys) app_log(app, "keys: listening");
@@ -331,7 +335,7 @@ int host_init(host_t *h, app_t *app, const host_options_t *opt) {
 
 void host_close(host_t *h) {
   if (h->etx) { etx_flush_writes(h->etx); etx_free(h->etx); }
-  if (h->tg) tg_input_close(h->tg);
+  if (h->tg) rc_input_close(h->tg);
   if (h->keys) keys_sock_close(h->keys);
   free(h->gpu_shot);
   if (h->video) video_close(h->video);
@@ -381,7 +385,7 @@ static int resolve_key(host_t *h, int k) {
 
 /* the ELRS Joy stream and the key bytes from sticktime_ui (frame_abi.h ST_KEY_*) */
 static void poll_inputs(host_t *h, int64_t now) {
-  if (h->tg) tg_input_poll(h->tg, &h->src[SLOT_TG], now);
+  if (h->tg) rc_input_poll(h->tg, &h->src[SLOT_TG], now);
   if (h->keys) {
     char k[32];
     int n = keys_sock_poll(h->keys, k, (int)sizeof k);

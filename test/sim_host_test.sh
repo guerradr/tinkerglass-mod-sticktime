@@ -27,8 +27,10 @@ UI="$OUT/sticktime_ui$EXE"
 REPLAY="$OUT/stream_replay$EXE"
 FREAD="$OUT/frame_read$EXE"
 KEYSEND="$OUT/key_send$EXE"
+NV12T="$OUT/nv12_test$EXE"
 TGTEST="$OUT/input_tg_test$EXE"
-TF="$OUT/tf-$$"
+# Short path: Cygwin AF_UNIX socket paths have to stay well under sun_path's 108 bytes.
+TF="build/tf-$$"
 rm -rf "$TF"
 mkdir -p "$TF" || exit 1
 killall() {
@@ -120,6 +122,28 @@ wait "$RP" || true
 grep -q 'game: loaded /SCRIPTS/TOOLS/StickTime.lua' "$OUT/sim.log" || { cat "$OUT/sim.log" >&2; fail "game not loaded"; }
 pass "sim exited cleanly, frame file and key socket removed"
 
+echo "== 2b. RC input selector: --input dji_rc is a neutral stub, no stream connect =="
+RUN="$TF/t2b"
+mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime"
+export TG_RUN_ROOT="$RUN"
+SOCK="$RUN/guerradr_elrs_joy/stream.sock"
+FRAME="$RUN/guerradr_sticktime/frame"
+"$REPLAY" --path "$SOCK" --duration 2 > "$OUT/replay2b.log" 2>&1 &
+RP=$!
+sleep 0.3
+"$SIM" --base "$RUN/guerradr_sticktime" --video tg --size 640x360 --frames 90 --input dji_rc > "$OUT/sim2b.log" 2>&1 &
+SP=$!
+i=0
+while [ $i -lt 60 ] && [ ! -s "$FRAME" ]; do sleep 0.1; i=$((i + 1)); done
+sleep 0.3
+"$FREAD" "$FRAME" > "$OUT/frame2b.txt" 2>&1 || { cat "$OUT/frame2b.txt" >&2; fail "frame_read 2b"; }
+cat "$OUT/frame2b.txt"
+grep -q 'flags=0x4' "$OUT/frame2b.txt" || fail "dji_rc stub should report NO_RC (flags=0x4)"
+wait "$SP" || fail "sim --input dji_rc exited non-zero"
+wait "$RP" || true
+grep -q 'sent 0 records' "$OUT/replay2b.log" || { cat "$OUT/replay2b.log" >&2; fail "dji_rc stub connected to the ELRS stream"; }
+pass "input selector: dji_rc stub stays neutral (NO_RC) and never opens the ELRS stream"
+
 echo "== 3. sticktime_ui (host, TG_HOST) with sticktime_sim and the ELRS stream =="
 RUN="$TF/t3"
 mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime" "$OUT/ui"
@@ -174,4 +198,239 @@ rm -rf "$OUT/base" "$OUT/shots"; mkdir -p "$OUT/shots"
 [ -s "$OUT/shots/menu.png" ] || fail "scenario shot missing"
 pass "headless scenario: game boots to the menu and draws"
 
+echo "== 4a. RGB565 -> NV12 converters (mono + stereo eye) =="
+"$NV12T" || fail "nv12_test"
+pass "RGB565 -> NV12 converters: nearest-neighbour mono and stereo eyes"
+
+echo "== 4b. resolution ladder (640x360, 960x540, 1280x720) =="
+for res in 640x360 960x540 1280x720; do
+    rm -rf "$OUT/layout-$res" "$OUT/shots-$res"
+    mkdir -p "$OUT/shots-$res"
+    "$SIM" --scenario "$MOD/test/scenario_layout.lua" --base "$OUT/layout-$res" --size "$res" \
+        --png-dir "$OUT/shots-$res" > "$OUT/layout-$res.log" 2>&1 || {
+        cat "$OUT/layout-$res.log" >&2; fail "layout scenario at $res"; }
+    [ -s "$OUT/shots-$res/menu.png" ] && [ -s "$OUT/shots-$res/fly.png" ] || fail "layout shots missing at $res"
+done
+pass "layout scenarios render the menu and a race frame at all three sizes"
+
+echo "== 4c. stereo game patch: SBS frame, parallax, zero-disparity HUD =="
+rm -rf "$OUT/stereo-base" "$OUT/shots-stereo"; mkdir -p "$OUT/shots-stereo"
+"$SIM" --scenario "$MOD/test/scenario_stereo.lua" --base "$OUT/stereo-base" --size 1280x360 --ipd 0.08 \
+    --png-dir "$OUT/shots-stereo" > "$OUT/stereo.log" 2>&1 || {
+    cat "$OUT/stereo.log" >&2; fail "stereo scenario"; }
+grep -q 'menu halves differ' "$OUT/stereo.log" || { cat "$OUT/stereo.log" >&2; fail "no menu parallax"; }
+grep -q 'fly halves differ' "$OUT/stereo.log" || { cat "$OUT/stereo.log" >&2; fail "no fly parallax"; }
+[ -s "$OUT/shots-stereo/fly_stereo.png" ] || fail "stereo fly shot missing"
+# HUD zero disparity: with a tiny eye baseline the two eyes see the same view; the top row
+# strip (HUD over plain sky) must be pixel-identical in both halves.
+rm -rf "$OUT/stereo-zero-base" "$OUT/shots-stereo-zero"; mkdir -p "$OUT/shots-stereo-zero"
+STICKTIME_ZERO_IPD=1 "$SIM" --scenario "$MOD/test/scenario_stereo.lua" --base "$OUT/stereo-zero-base" \
+    --size 1280x360 --ipd 0.000001 --png-dir "$OUT/shots-stereo-zero" > "$OUT/stereo-zero.log" 2>&1 || {
+    cat "$OUT/stereo-zero.log" >&2; fail "stereo zero-disparity scenario"; }
+grep -q 'HUD zero-disparity' "$OUT/stereo-zero.log" || { cat "$OUT/stereo-zero.log" >&2; fail "HUD zero-disparity check missing"; }
+pass "stereo patch: both eyes render with parallax; HUD identical at zero disparity"
+
+echo "== 4d. SBS eye containment: right-eye off-screen geometry must not spill into the left eye =="
+rm -rf "$OUT/bleed" "$OUT/bleed-base"; mkdir -p "$OUT/bleed"
+"$SIM" --scenario "$MOD/test/scenario_sbs_bleed.lua" --base "$OUT/bleed-base" --size 1280x360 --ipd 0.08 \
+    --png-dir "$OUT/bleed" > "$OUT/bleed.log" 2>&1 || { cat "$OUT/bleed.log" >&2; fail "SBS bleed scenario"; }
+grep -q 'SBS eye containment ok' "$OUT/bleed.log" || { cat "$OUT/bleed.log" >&2; fail "SBS bleed check missing"; }
+pass "SBS eyes are contained: right-eye grid/geometry no longer spills into the left eye"
+
+echo "== 5. ui config (TG_CONFIG_FILE): render_res, live stereo reload, stereo NV12 eyes =="
+RUN="$TF/t5"
+mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime" "$OUT/ui5" "$OUT/ster" \
+    "$RUN/tgroot/data/tinkerglass/log" "$RUN/tgroot/data/tinkerglass/run"
+export TG_RUN_ROOT="$RUN"
+export TG_ROOT="$RUN/tgroot"
+LOG5="$RUN/tgroot/data/tinkerglass/log/tinkerglass.log"
+SOCK="$RUN/guerradr_elrs_joy/stream.sock"
+CFG="$TF/sticktime.conf"
+rm -f "$OUT"/ui5/*.ppm "$OUT"/ster/*.nv12 "$OUT/ui5.log"
+printf 'render_res=640x360\nstereo=off\neye_sep=4\ninput_source=auto\n' > "$CFG"
+export TG_CONFIG_FILE="$CFG"
+"$REPLAY" --path "$SOCK" --duration 6 > "$OUT/replay5.log" 2>&1 &
+RP=$!
+sleep 0.3
+# many TIMEOUT tokens: each key poll returns TG_UI_NONE without a key (the host loop paces)
+T5=""; k=0; while [ $k -lt 400 ]; do T5="${T5}TIMEOUT,"; k=$((k + 1)); done
+export TG_UI_KEYS="$T5"
+export TG_UI_DUMP="$OUT/ui5/frame-%03d.ppm"
+export TG_UI_STEREO_DUMP="$OUT/ster/f-%03d.nv12"
+export STICKTIME_UI_SNAPSHOT_MS=400
+export STICKTIME_UI_RUN_MS=6000
+(
+    sleep 1.4
+    printf 'render_res=640x360\nstereo=sbs\neye_sep=4\ninput_source=auto\n' > "$CFG"
+    sleep 1.8
+    printf 'render_res=640x360\nstereo=off\neye_sep=4\ninput_source=auto\n' > "$CFG"
+) &
+"$UI" > "$OUT/ui5.log" 2>&1 || { cat "$OUT/ui5.log" >&2; fail "ui config run"; }
+wait "$RP" || true
+tail -6 "$OUT/ui5.log"
+grep -q 'config: stereo=off eye_sep=4 render_res=640x360 input=auto' "$LOG5" || {
+    cat "$LOG5" >&2; fail "ui did not read the initial config"; }
+grep -q 'size 1280x360 sbs, ipd 0.080' "$LOG5" || { cat "$LOG5" >&2; fail "ui did not restart the sim in stereo"; }
+grep -q 'stereo: two-plane 3D on (VOP0 + VOP1, 640x360 per eye)' "$LOG5" || {
+    cat "$LOG5" >&2; fail "ui did not enable stereo"; }
+grep 'started sticktime_sim' "$LOG5" | tail -1 | grep -q 'size 640x360 mono' || {
+    cat "$LOG5" >&2; fail "ui did not return to mono after the live config change"; }
+[ -s "$OUT/ui5/frame-000.ppm" ] || fail "no mono ui frame dumped"
+"$PYTHON" - "$OUT/ster" <<'EOF' || fail "stereo NV12 eyes"
+import glob, sys
+S = 1280 * 720
+files = sorted(glob.glob(sys.argv[1] + "/*.nv12"))
+assert len(files) >= 1, "no stereo NV12 frames"
+best = 0
+for p in files:
+    data = open(p, 'rb').read()
+    assert len(data) == 2 * S * 3 // 2, (p, len(data))
+    e0, e1 = data[:S * 3 // 2], data[S * 3 // 2:]
+    best = max(best, sum(1 for i in range(S) if e0[i] != e1[i]))
+    assert all(16 <= v <= 235 for v in e0[::1013])
+assert best > 1000, best
+print("stereo nv12 frames: %d, best luma difference: %d samples" % (len(files), best))
+EOF
+pass "ui reads the config, respawns the sim on live reloads (mono -> stereo -> mono), stereo NV12 eyes differ"
+
+echo "== 5b. stereo overlays (no RC stream): banner duplicated to both eyes =="
+RUN="$TF/t5b"
+rm -rf "$RUN" "$OUT/sterover"; mkdir -p "$RUN/guerradr_sticktime" "$OUT/sterover" \
+    "$RUN/tgroot/data/tinkerglass/log" "$RUN/tgroot/data/tinkerglass/run"
+export TG_RUN_ROOT="$RUN" TG_ROOT="$RUN/tgroot" TG_CONFIG_FILE="$CFG"
+LOG5B="$RUN/tgroot/data/tinkerglass/log/tinkerglass.log"
+printf 'render_res=640x360\nstereo=sbs\neye_sep=4\ninput_source=auto\n' > "$CFG"
+export TG_UI_STEREO_DUMP="$OUT/sterover/f-%03d.nv12"
+export STICKTIME_UI_SNAPSHOT_MS=400
+export STICKTIME_UI_RUN_MS=1600
+"$UI" > "$OUT/ui5b.log" 2>&1 || { cat "$OUT/ui5b.log" >&2; fail "ui stereo overlay run"; }
+tail -4 "$OUT/ui5b.log"
+grep -q 'stereo: two-plane 3D on (VOP0 + VOP1, 640x360 per eye)' "$LOG5B" || {
+    cat "$LOG5B" >&2; fail "stereo not enabled in overlay state"; }
+N=$(ls "$OUT"/sterover/*.nv12 2>/dev/null | wc -l | tr -d ' ')
+[ "$N" -ge 1 ] || fail "no overlay stereo NV12 frame dumped"
+"$PYTHON" - "$OUT/sterover" <<'EOF' || fail "stereo overlay eyes"
+import glob, sys
+S = 1280 * 720
+files = sorted(glob.glob(sys.argv[1] + "/*.nv12"))
+assert len(files) >= 1, "no overlay stereo NV12 frames"
+for p in files:
+    data = open(p, 'rb').read()
+    assert len(data) == 2 * S * 3 // 2, (p, len(data))
+    e0, e1 = data[:S * 3 // 2], data[S * 3 // 2:]
+    assert e0 == e1, "overlay eyes differ"
+    assert any(v != 16 and v != 128 for v in e0[::409]), "overlay frame is blank"
+print("stereo overlay frames: %d, both eyes identical (zero disparity)" % len(files))
+EOF
+pass "stereo overlay banner is identical in both eyes"
+
+echo "== 5b2. real fps overlay: game Show FPS (StickTime.dat fps=1) draws the presented fps =="
+RUN="$TF/t5f"
+rm -rf "$RUN" "$OUT/sterfps"; mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime/sd/SCRIPTS/TOOLS" "$OUT/sterfps" \
+    "$RUN/tgroot/data/tinkerglass/log" "$RUN/tgroot/data/tinkerglass/run"
+export TG_RUN_ROOT="$RUN" TG_ROOT="$RUN/tgroot" TG_CONFIG_FILE="$CFG"
+SOCK="$RUN/guerradr_elrs_joy/stream.sock"
+LOG5F="$RUN/tgroot/data/tinkerglass/log/tinkerglass.log"
+printf 'render_res=640x360\nstereo=sbs\neye_sep=4\ninput_source=auto\n' > "$CFG"
+printf 'FPVSIM2 lay=3 fps=1\n' > "$RUN/guerradr_sticktime/sd/SCRIPTS/TOOLS/StickTime.dat"
+"$REPLAY" --path "$SOCK" --duration 2 > "$OUT/replay5f.log" 2>&1 &
+RP=$!
+sleep 0.3
+export TG_UI_STEREO_DUMP="$OUT/sterfps/f-%03d.nv12"
+export STICKTIME_UI_SNAPSHOT_MS=200
+export STICKTIME_UI_RUN_MS=1300
+"$UI" > "$OUT/ui5f.log" 2>&1 || { cat "$OUT/ui5f.log" >&2; fail "ui fps overlay run"; }
+wait "$RP" || true
+grep -q 'stereo: two-plane 3D on' "$LOG5F" || { cat "$LOG5F" >&2; fail "stereo not enabled for fps overlay test"; }
+"$PYTHON" - "$OUT/sterfps" <<'EOF' || fail "fps overlay"
+import glob, sys
+S = 1280 * 720
+files = sorted(glob.glob(sys.argv[1] + "/*.nv12"))
+assert len(files) >= 1, "no NV12 frames"
+found = 0
+for p in files:
+    data = open(p, 'rb').read()
+    assert len(data) == 2 * S * 3 // 2, (p, len(data))
+    e0, e1 = data[:S * 3 // 2], data[S * 3 // 2:]
+    # the overlay box sits at the bottom centre of each eye (y 670..706 for 1280x720; width follows
+    # the digit count). Its pixels are exactly 16 (box) or 235 (glyphs); outside it the two eyes
+    # legitimately differ by parallax, so compare only those overlay pixels.
+    def overlay(e):
+        pts = {}
+        for y in range(660, 712):
+            base = y * 1280
+            for x in range(570, 710):
+                v = e[base + x]
+                if v in (16, 235):
+                    pts[(x, y)] = v
+        return pts
+    p0, p1 = overlay(e0), overlay(e1)
+    dark = sum(1 for v in p0.values() if v == 16)
+    bright = sum(1 for v in p0.values() if v == 235)
+    if dark >= 500 and bright >= 80:
+        assert p0 == p1, "fps overlay differs between the eyes"
+        found += 1
+assert found >= 1, "no frame had the fps overlay box in both eyes"
+print("fps overlay present in %d of %d stereo frames, identical in both eyes" % (found, len(files)))
+EOF
+pass "real fps overlay: drawn at the bottom centre of both eyes when Show FPS is on"
+
+echo "== 5c. config: render_res=960x540 reaches the sim =="
+RUN="$TF/t5c"
+rm -rf "$RUN" "$OUT/ui5c"; mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime" "$OUT/ui5c" \
+    "$RUN/tgroot/data/tinkerglass/log" "$RUN/tgroot/data/tinkerglass/run"
+export TG_RUN_ROOT="$RUN" TG_ROOT="$RUN/tgroot"
+LOG5C="$RUN/tgroot/data/tinkerglass/log/tinkerglass.log"
+SOCK="$RUN/guerradr_elrs_joy/stream.sock"
+printf 'render_res=960x540\nstereo=off\neye_sep=4\ninput_source=elrs_wifi\n' > "$CFG"
+"$REPLAY" --path "$SOCK" --duration 4 > "$OUT/replay5c.log" 2>&1 &
+RP=$!
+sleep 0.3
+export TG_UI_DUMP="$OUT/ui5c/frame-%03d.ppm"
+unset TG_UI_STEREO_DUMP
+export STICKTIME_UI_SNAPSHOT_MS=300
+export STICKTIME_UI_RUN_MS=2200
+"$UI" > "$OUT/ui5c.log" 2>&1 || { cat "$OUT/ui5c.log" >&2; fail "ui render_res run"; }
+wait "$RP" || true
+tail -4 "$OUT/ui5c.log"
+grep -q 'config: stereo=off eye_sep=4 render_res=960x540 input=elrs_wifi' "$LOG5C" || {
+    cat "$LOG5C" >&2; fail "config not read for render_res/input_source"; }
+grep -q 'size 960x540 mono, ipd 0.000, input elrs_wifi' "$LOG5C" || {
+    cat "$LOG5C" >&2; fail "render_res=960x540 not passed to the sim"; }
+"$FREAD" "$RUN/guerradr_sticktime/frame" > /dev/null 2>&1 || true
+[ -s "$OUT/ui5c/frame-000.ppm" ] || fail "no frame at 960x540"
+pass "config: render_res=960x540 and input_source reach the sim"
+
+echo "== 5d. config: render_res=auto -> 960x540 mono, 1280x720 per eye in stereo =="
+RUN="$TF/t5d"
+rm -rf "$RUN" "$OUT/ui5d"; mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime" "$OUT/ui5d" \
+    "$RUN/tgroot/data/tinkerglass/log" "$RUN/tgroot/data/tinkerglass/run"
+export TG_RUN_ROOT="$RUN" TG_ROOT="$RUN/tgroot"
+LOG5D="$RUN/tgroot/data/tinkerglass/log/tinkerglass.log"
+SOCK="$RUN/guerradr_elrs_joy/stream.sock"
+printf 'render_res=auto\nstereo=off\neye_sep=4\ninput_source=auto\n' > "$CFG"
+"$REPLAY" --path "$SOCK" --duration 6 > "$OUT/replay5d.log" 2>&1 &
+RP=$!
+sleep 0.3
+unset TG_UI_DUMP TG_UI_STEREO_DUMP
+export STICKTIME_UI_SNAPSHOT_MS=300
+export STICKTIME_UI_RUN_MS=4200
+(
+    sleep 1.6
+    printf 'render_res=auto\nstereo=sbs\neye_sep=4\ninput_source=auto\n' > "$CFG"
+) &
+"$UI" > "$OUT/ui5d.log" 2>&1 || { cat "$OUT/ui5d.log" >&2; fail "ui auto resolution run"; }
+wait "$RP" || true
+tail -4 "$OUT/ui5d.log"
+grep -q 'config: stereo=off eye_sep=4 render_res=auto input=auto -> sim --size 960x540' "$LOG5D" || {
+    cat "$LOG5D" >&2; fail "render_res=auto did not select 960x540 mono"; }
+grep -q 'size 960x540 mono' "$LOG5D" || { cat "$LOG5D" >&2; fail "auto mono sim not 960x540"; }
+grep -q 'config: stereo=sbs eye_sep=4 render_res=auto input=auto -> restarting sim' "$LOG5D" || {
+    cat "$LOG5D" >&2; fail "render_res=auto did not accept the live stereo switch"; }
+grep -q 'size 2560x720 sbs, ipd 0.080' "$LOG5D" || { cat "$LOG5D" >&2; fail "auto stereo sim not 2560x720"; }
+grep -q 'stereo: two-plane 3D on (VOP0 + VOP1, 1280x720 per eye)' "$LOG5D" || {
+    cat "$LOG5D" >&2; fail "auto stereo did not enable stereo at 1280x720 per eye"; }
+pass "config: render_res=auto = 960x540 mono / 1280x720 per eye stereo (live reload)"
+
+unset TG_CONFIG_FILE TG_UI_DUMP TG_UI_STEREO_DUMP TG_ROOT
 echo "all sticktime host tests passed"

@@ -24,6 +24,7 @@
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #ifndef TG_HOST
@@ -44,6 +45,7 @@ void ui_log(tg_ui *ui, char level, const char *fmt, ...) {
 }
 
 uint32_t *tg_ui_pixels(tg_ui *ui) { return ui->px; }
+
 
 int tg_ui_load_palette(tg_ui *ui) {
     char p[TGC_PATH_MAX];
@@ -192,6 +194,231 @@ __attribute__((unused)) static void to_nv12(const uint32_t *px, uint8_t *out) {
         }
     }
 #endif
+}
+
+/* ---- direct RGB565 -> NV12 (sticktime mod local change, see PROVENANCE.md) -------------- */
+
+/* 2D video plane: 1920x1080 NV12, stride 2048. Stereo 3D plane (timing 1901, one per VOP):
+ * 1280x720 NV12, stride 1280 (a multiple of 256). */
+#define S_W 1280
+#define S_H 720
+#define S_STRIDE 1280
+#define S_LUMA (S_STRIDE * S_H)
+#define S_FRAME_BYTES (S_LUMA + S_LUMA / 2)
+
+static uint8_t g_ylut[65536];
+static uint16_t g_uvlut[65536];           /* little-endian bytes: U low, V high */
+static void nv_luts_init(void) {
+    static int done;
+    if (done) return;
+    done = 1;
+    for (int i = 0; i < 65536; i++) {
+        int r5 = (i >> 11) & 31, g6 = (i >> 5) & 63, b5 = i & 31;
+        int r = (r5 << 3) | (r5 >> 2), g = (g6 << 2) | (g6 >> 4), b = (b5 << 3) | (b5 >> 2);
+        g_ylut[i] = (uint8_t)(16 + ((47 * r + 157 * g + 16 * b + 128) >> 8));
+        int u = 128 + ((-26 * r - 87 * g + 112 * b + 128) >> 8);
+        int v = 128 + ((112 * r - 102 * g - 10 * b + 128) >> 8);
+        g_uvlut[i] = (uint16_t)(u | (v << 8));
+    }
+}
+
+/* Present a small RGB565 frame straight into the 1920x1080 NV12 frame buffer, skipping the
+ * BGRA canvas (the canvas round trip costs ~20 ms of DRAM traffic on the goggles). Luma comes
+ * from a 64K LUT, chroma from a 64K U/V LUT of the source pixel at each 2x2 output block
+ * (nearest neighbour). */
+__attribute__((unused)) static void rgb565_to_nv12(const uint16_t *src, int sw, int sh, uint8_t *dst) {
+    static uint16_t xmap[TG_UI_W], cmap[TG_UI_W / 2], ymap[TG_UI_H];
+    static int maps_w = -1, maps_h = -1;
+    nv_luts_init();
+    if (maps_w != sw || maps_h != sh) {
+        for (int x = 0; x < TG_UI_W; x++) xmap[x] = (uint16_t)((uint64_t)x * (uint64_t)sw / TG_UI_W);
+        for (int i = 0; i < TG_UI_W / 2; i++) cmap[i] = (uint16_t)((uint64_t)(2 * i) * (uint64_t)sw / TG_UI_W);
+        for (int y = 0; y < TG_UI_H; y++) ymap[y] = (uint16_t)((uint64_t)y * (uint64_t)sh / TG_UI_H);
+        maps_w = sw;
+        maps_h = sh;
+    }
+    uint8_t *uv = dst + LUMA;
+    if (TG_UI_W % sw == 0 && sw > 0) {
+        const int sx = TG_UI_W / sw;
+        static uint8_t row[TG_UI_W];
+        for (int sy = 0; sy < sh; sy++) {
+            const uint16_t *s = src + (size_t)sy * sw;
+            if (sx == 3) {
+                for (int x = 0; x < sw && 3 * x + 2 < TG_UI_W; x++) {
+                    uint8_t v = g_ylut[s[x]];
+                    row[3 * x] = v; row[3 * x + 1] = v; row[3 * x + 2] = v;
+                }
+            } else if (sx == 2) {
+                for (int x = 0; x < sw && 2 * x + 1 < TG_UI_W; x++) {
+                    uint8_t v = g_ylut[s[x]];
+                    row[2 * x] = v; row[2 * x + 1] = v;
+                }
+            } else if (sx == 1) {
+                for (int x = 0; x < TG_UI_W && x < sw; x++) row[x] = g_ylut[s[x]];
+            } else {
+                for (int x = 0; x < TG_UI_W; x++) row[x] = g_ylut[s[xmap[x]]];
+            }
+            int y0 = (int)((int64_t)sy * TG_UI_H / sh);
+            int y1 = (int)((int64_t)(sy + 1) * TG_UI_H / sh);
+            for (int y = y0; y < y1; y++) memcpy(dst + (size_t)y * STRIDE, row, TG_UI_W);
+        }
+    } else {
+        for (int y = 0; y < TG_UI_H; y++) {
+            const uint16_t *s = src + (size_t)ymap[y] * sw;
+            uint8_t *d = dst + (size_t)y * STRIDE;
+            for (int x = 0; x < TG_UI_W; x++) d[x] = g_ylut[s[xmap[x]]];
+        }
+    }
+    int npairs = TG_UI_W / 2;
+    for (int oy = 0; oy < TG_UI_H / 2; oy++) {
+        const uint16_t *s = src + (size_t)ymap[oy * 2] * sw;
+        uint16_t *c = (uint16_t *)(uv + (size_t)oy * STRIDE);
+        for (int i = 0; i < npairs && i < (int)(sizeof cmap / sizeof cmap[0]); i++) c[i] = g_uvlut[s[cmap[i]]];
+    }
+}
+
+/* One stereo eye: sw x sh RGB565 (rows src_stride pixels apart; src is the eye's first pixel)
+ * scaled to 1280x720 NV12 (stride 1280) for one VOP's VIDEO0 plane. Same LUTs as mono. */
+__attribute__((unused)) static void rgb565_to_nv12_eye(const uint16_t *src, int src_stride, int sw, int sh, uint8_t *dst) {
+    static uint16_t xmap[S_W], cmap[S_W / 2], ymap[S_H];
+    static int maps_w = -1, maps_h = -1;
+    nv_luts_init();
+    if (maps_w != sw || maps_h != sh) {
+        for (int x = 0; x < S_W; x++) xmap[x] = (uint16_t)((uint64_t)x * (uint64_t)sw / S_W);
+        for (int i = 0; i < S_W / 2; i++) cmap[i] = (uint16_t)((uint64_t)(2 * i) * (uint64_t)sw / S_W);
+        for (int y = 0; y < S_H; y++) ymap[y] = (uint16_t)((uint64_t)y * (uint64_t)sh / S_H);
+        maps_w = sw;
+        maps_h = sh;
+    }
+    uint8_t *uv = dst + S_LUMA;
+    if (S_W % sw == 0 && sw > 0) {
+        const int sx = S_W / sw;
+        static uint8_t row[S_W];
+        for (int sy = 0; sy < sh; sy++) {
+            const uint16_t *s = src + (size_t)sy * src_stride;
+            if (sx == 2) {
+                for (int x = 0; x < sw; x++) {
+                    uint8_t v = g_ylut[s[x]];
+                    row[2 * x] = v; row[2 * x + 1] = v;
+                }
+            } else if (sx == 1) {
+                for (int x = 0; x < sw; x++) row[x] = g_ylut[s[x]];
+            } else if (sx == 4) {
+                for (int x = 0; x < sw; x++) {
+                    uint8_t v = g_ylut[s[x]];
+                    row[4 * x] = v; row[4 * x + 1] = v; row[4 * x + 2] = v; row[4 * x + 3] = v;
+                }
+            } else {
+                for (int x = 0; x < S_W; x++) row[x] = g_ylut[s[xmap[x]]];
+            }
+            int y0 = (int)((int64_t)sy * S_H / sh);
+            int y1 = (int)((int64_t)(sy + 1) * S_H / sh);
+            for (int y = y0; y < y1; y++) memcpy(dst + (size_t)y * S_STRIDE, row, S_W);
+        }
+    } else {
+        for (int y = 0; y < S_H; y++) {
+            const uint16_t *s = src + (size_t)ymap[y] * src_stride;
+            uint8_t *d = dst + (size_t)y * S_STRIDE;
+            for (int x = 0; x < S_W; x++) d[x] = g_ylut[s[xmap[x]]];
+        }
+    }
+    for (int oy = 0; oy < S_H / 2; oy++) {
+        const uint16_t *s = src + (size_t)ymap[oy * 2] * src_stride;
+        uint16_t *c = (uint16_t *)(uv + (size_t)oy * S_STRIDE);
+        for (int i = 0; i < S_W / 2; i++) c[i] = g_uvlut[s[cmap[i]]];
+    }
+}
+
+/* sticktime mod: real presented fps overlay (drawn into the RGB565 -> NV12 frame after the
+ * conversion, bottom centre; both eyes identical in stereo) */
+void tg_ui_set_fps(tg_ui *ui, int show, int fps) {
+    if (!ui) return;
+    ui->show_fps = show;
+    ui->fps_val = fps;
+}
+
+/* small 3x5 glyphs for the fps overlay (one byte per row, bit 2 = left column) */
+static const uint8_t *fps_glyph(char c) {
+    static const uint8_t dig[10][5] = {
+        { 7, 5, 5, 5, 7 }, { 2, 6, 2, 2, 7 }, { 7, 1, 7, 4, 7 }, { 7, 1, 7, 1, 7 }, { 5, 5, 7, 1, 1 },
+        { 7, 4, 7, 1, 7 }, { 7, 4, 7, 5, 7 }, { 7, 1, 1, 1, 1 }, { 7, 5, 7, 5, 7 }, { 7, 5, 7, 1, 7 },
+    };
+    static const uint8_t gf[5] = { 3, 4, 7, 4, 4 }, gp[5] = { 6, 5, 6, 4, 4 }, gs[5] = { 3, 4, 2, 1, 6 },
+                         gsp[5] = { 0, 0, 0, 0, 0 };
+    if (c >= '0' && c <= '9') return dig[c - '0'];
+    if (c == 'f') return gf;
+    if (c == 'p') return gp;
+    if (c == 's') return gs;
+    return gsp;
+}
+
+/* "N fps" in a dark box at the bottom centre of one NV12 plane (base = Y plane, UV plane at
+ * base + luma; stride in bytes for both planes). */
+static void fps_draw_nv12(uint8_t *base, int w, int h, int stride, int luma, int fps) {
+    char txt[12];
+    int v = fps < 0 ? 0 : fps > 999 ? 999 : fps;
+    int n = snprintf(txt, sizeof txt, "%d fps", v);
+    int sc = h >= 1000 ? 6 : 4;
+    int adv = 4 * sc, tw = n * adv - sc, th = 5 * sc, pad = 2 * sc;
+    int bw = tw + 2 * pad, bh = th + 2 * pad;
+    int bx = (w - bw) / 2, by = h - bh - (h >= 1000 ? 24 : 14);
+    uint8_t *uv = base + luma;
+    /* NV12 chroma is interleaved U,V: a chroma row has one byte pair per two luma columns,
+     * so luma x maps to byte offset 2*(x/2) == x. The box's chroma bytes therefore start at
+     * byte bx (not bx/2) and cover bw bytes (not bw/2); writing at bx/2 painted a neutral
+     * grey patch (U=V=128) left of centre on the bottom of the frame.
+     * The chroma box is aligned to even luma columns/rows, and the dark luma box gets a 2 px
+     * margin around it: the display's chroma upsampling can shift/spill a chroma sample at
+     * the box edge, and over dark luma that edge stays dark instead of showing as a grey line
+     * on the scene beside the box (seen on the goggles on the left of the counter). */
+    int uy0 = by / 2, uy1 = (by + bh + 1) / 2;
+    int ux0 = bx & ~1, ux1 = (bx + bw + 1) & ~1;
+    if (ux1 > w) ux1 = w;
+    int lx0 = ux0 > 2 ? ux0 - 2 : 0, lx1 = ux1 + 2 < w ? ux1 + 2 : w;
+    int ly0 = uy0 * 2 > 2 ? uy0 * 2 - 2 : 0, ly1 = uy1 * 2 + 2 < h ? uy1 * 2 + 2 : h;
+    for (int y = ly0; y < ly1; y++) memset(base + (size_t)y * stride + lx0, 16, (size_t)(lx1 - lx0));
+    for (int y = uy0; y < uy1; y++) memset(uv + (size_t)y * stride + ux0, 128, (size_t)(ux1 - ux0));
+    for (int i = 0; i < n; i++) {
+        const uint8_t *g = fps_glyph(txt[i]);
+        int x0 = bx + pad + i * adv, y0 = by + pad;
+        for (int r = 0; r < 5; r++) {
+            uint8_t bits = g[r];
+            if (!bits) continue;
+            for (int c = 0; c < 3; c++) {
+                if (!(bits & (4 >> c))) continue;
+                int gx = x0 + c * sc;
+                for (int yy = 0; yy < sc; yy++)
+                    memset(base + (size_t)(y0 + r * sc + yy) * stride + gx, 235, (size_t)sc);
+            }
+        }
+    }
+}
+
+/* Downscale the 1920x1080 BGRA canvas to 1280x720 NV12 (stereo overlays, menus and the
+ * "starting" message go to both eyes at zero disparity). */
+__attribute__((unused)) static void downscale_1080_to_nv12_720(const uint32_t *src, uint8_t *out) {
+    uint8_t *uv = out + S_LUMA;
+    for (int y = 0; y < S_H; y += 2) {
+        const uint32_t *r0 = src + (size_t)((y * 3) / 2) * TG_UI_W;
+        const uint32_t *r1 = src + (size_t)(((y + 1) * 3) / 2) * TG_UI_W;
+        uint8_t *y0 = out + (size_t)y * S_STRIDE;
+        uint8_t *y1 = y0 + S_STRIDE;
+        uint8_t *c = uv + (size_t)(y / 2) * S_STRIDE;
+        for (int x = 0; x < S_W; x += 2) {
+            int sx0 = (x * 3) / 2, sx1 = ((x + 1) * 3) / 2;
+            const uint32_t q[4] = { r0[sx0], r0[sx1], r1[sx0], r1[sx1] };
+            uint8_t *dst[4] = { &y0[x], &y0[x + 1], &y1[x], &y1[x + 1] };
+            int rs = 0, gs = 0, bs = 0;
+            for (int k = 0; k < 4; k++) {
+                int r = (q[k] >> 16) & 255, g = (q[k] >> 8) & 255, b = q[k] & 255;
+                *dst[k] = (uint8_t)(16 + ((47 * r + 157 * g + 16 * b + 128) >> 8));
+                rs += r; gs += g; bs += b;
+            }
+            rs >>= 2; gs >>= 2; bs >>= 2;
+            c[x] = (uint8_t)(128 + ((-26 * rs - 87 * gs + 112 * bs + 128) >> 8));
+            c[x + 1] = (uint8_t)(128 + ((112 * rs - 102 * gs - 10 * bs + 128) >> 8));
+        }
+    }
 }
 
 /* ---- screenshots (tg dev snap) while the app is in front --------------------- */
@@ -471,8 +698,17 @@ static struct {
     int (*register_frame_cycle_callback)(void *disp, int8_t plane, pop_cb_t cb, void *user);
     int (*push_frame)(void *disp, int8_t plane, void *fb);
     int (*blending_set)(void *disp, int8_t plane, void *cfg);
+    int (*timing_set)(void *disp, void *cfg);        /* optional: stereo 3D timing (sticktime mod) */
 } H;
 static hal_dev_t g_devs[3];
+
+/* stereo 3D (sticktime mod): the doom stereo PR's two-plane scheme (VOP0 left eye, VOP1 right
+ * eye, both VIDEO0 @ 1280x720, timing 1901; restore 2011 / {0,0,0} on close) */
+typedef struct __attribute__((packed)) {
+    uint32_t res, fmt, bitdepth;
+} disp_timing_t;
+#define STEREO_TIMING_3D 1901u
+#define STEREO_TIMING_2D_NATIVE 2011u
 
 /* frame descriptor (duss_frame_buffer) fields, as the decoder fills them */
 #define FRM_DESC_SZ 0x330
@@ -507,6 +743,7 @@ static int hal_load(void) {
     L(push_frame, "duss_hal_display_push_frame");
     L(blending_set, "duss_hal_display_plane_blending_set");
 #undef L
+    *(void **)&H.timing_set = dlsym(h, "duss_hal_display_timing_set");   /* optional */
     void *ai = dlsym(h, "duss_hal_attach_ion_mem"), *di = dlsym(h, "duss_hal_detach_ion_mem");
     void *ad = dlsym(h, "duss_hal_attach_disp"), *dd = dlsym(h, "duss_hal_detach_disp");
     if (!ai || !di || !ad || !dd) return -1;
@@ -523,8 +760,274 @@ static int on_pop(void *inst, int8_t plane, void *fb, void *user) {
     tg_ui *ui = user;
     pthread_mutex_lock(&ui->mu);
     for (int i = 0; i < UI_FRAMES; i++) if (ui->desc[i] == fb) ui->busy[i] = 0;
+    for (int v = 0; v < 2; v++)
+        for (int i = 0; i < UI_FRAMES; i++)
+            if (ui->sdesc[v][i] == fb) ui->sbusy[v][i] = 0;
     pthread_mutex_unlock(&ui->mu);
     return 0;
+}
+
+/* ---- stereo 3D (sticktime mod): VOP1 plane, 1280x720 frames, timing 1901 --------------- */
+
+static int vop0_is_3d_timing(void) {
+    FILE *f = fopen("/proc/display/timing", "r");
+    if (!f) return 0;
+    char l[256];
+    int is_3d = 0;
+    while (fgets(l, sizeof l, f)) {
+        if (!strncmp(l, "VOP 0:", 6)) {
+            is_3d = strstr(l, " 1901 ") != NULL;
+            break;
+        }
+    }
+    fclose(f);
+    return is_3d;
+}
+
+/* Reset VOP0 to 2D timing if a previous stereo session was killed with SIGKILL. */
+void tg_ui_reset_stale_3d(void) {
+    if (!vop0_is_3d_timing()) return;
+    pid_t p = fork();
+    if (p == 0) {
+        if (hal_load() < 0 || !H.timing_set) _exit(2);
+        void *dev = NULL, *disp = NULL;
+        uint32_t zero = 0;
+        if (H.device_open("/dev/dji_display", &zero, &dev) != 0) _exit(3);
+        if (H.display_open(dev, &disp, 0) != 0) _exit(4);
+        disp_timing_t t1 = { STEREO_TIMING_2D_NATIVE, 0, 0 };
+        if (H.timing_set(disp, &t1) == 0) _exit(0);
+        disp_timing_t t0 = { 0, 0, 0 };
+        _exit(H.timing_set(disp, &t0) == 0 ? 0 : 5);
+    }
+    int st = -1;
+    if (p > 0) waitpid(p, &st, 0);
+    tgc_log('I', "ui", "stale 3D timing reset: %s",
+            p > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0 ? "ok" : "failed");
+}
+
+static void set_desc_geom(void *d, uint32_t w, uint32_t h, uint32_t stride) {
+    uint32_t luma = stride * h;
+    U32(d, 0x28) = 2;                        /* NV12 */
+    U32(d, 0x38) = w;
+    U32(d, 0x3c) = h;
+    U32(d, 0x40) = stride;
+    U32(d, 0x4c) = h;
+    U32(d, 0x50) = luma;
+    U32(d, 0x5c) = stride;
+    U32(d, 0x60) = luma;
+    U32(d, 0x68) = h / 2;
+    U32(d, 0x6c) = luma / 2;
+    U32(d, 0xb0) = 2;
+}
+
+static int stereo_slot(tg_ui *ui, int v) {
+    int slot = -1;
+    for (int t = 0; t < 50 && slot < 0; t++) {
+        pthread_mutex_lock(&ui->mu);
+        for (int i = 0; i < UI_FRAMES; i++)
+            if (!ui->sbusy[v][i]) { slot = i; ui->sbusy[v][i] = 1; break; }
+        pthread_mutex_unlock(&ui->mu);
+        if (slot < 0) usleep(2000);
+    }
+    return slot;
+}
+
+static void stereo_release_slot(tg_ui *ui, int v, int slot) {
+    pthread_mutex_lock(&ui->mu);
+    ui->sbusy[v][slot] = 0;
+    pthread_mutex_unlock(&ui->mu);
+}
+
+static void stereo_blend(tg_ui *ui, int v, int enable) {
+    if (ui->bl_vop[v] == enable) return;
+    void *disp = v ? ui->disp1 : ui->disp;
+    int8_t plane = v ? ui->plane1 : ui->plane;
+    if (!disp || !H.blending_set) return;
+    disp_blend_t b = { 0 };
+    if (enable) { b.enable = 1; b.glb_alpha_en = 1; b.glb_alpha_val = 255; }
+    if (H.blending_set(disp, plane, &b) == 0) ui->bl_vop[v] = enable;
+    else ui_log(ui, 'W', "stereo: blending_set(vop %d, %d) failed", v, enable);
+}
+
+static int stereo_push(tg_ui *ui, int v, int slot) {
+    void *disp = v ? ui->disp1 : ui->disp;
+    int8_t plane = v ? ui->plane1 : ui->plane;
+    if (H.push_frame(disp, plane, ui->sdesc[v][slot]) != 0) {
+        stereo_release_slot(ui, v, slot);
+        ui_log(ui, 'W', "stereo: push_frame(vop %d) failed", v);
+        return -1;
+    }
+    return 0;
+}
+
+static void stereo_timing_off(tg_ui *ui) {
+    if (!ui->disp || !H.timing_set) return;
+    disp_timing_t t1 = { STEREO_TIMING_2D_NATIVE, 0, 0 };
+    int r = H.timing_set(ui->disp, &t1);
+    if (r == 0 && !vop0_is_3d_timing()) {
+        ui_log(ui, 'I', "stereo: VOP0 restored to 2D native timing (%u)", STEREO_TIMING_2D_NATIVE);
+        return;
+    }
+    ui_log(ui, 'W', "stereo: VOP0 timing_set(%u) -> %d (3d=%d), retrying 0", STEREO_TIMING_2D_NATIVE, r, vop0_is_3d_timing());
+    disp_timing_t t0 = { 0, 0, 0 };
+    r = H.timing_set(ui->disp, &t0);
+    ui_log(ui, r == 0 ? 'I' : 'E', "stereo: VOP0 timing_set(0) -> %d (3d=%d)", r, vop0_is_3d_timing());
+}
+
+/* 0 ok: VOP1 has its plane and both VOPs have their 1280x720 frames and timing 1901. On any
+ * failure the app stays mono (logged once). */
+int tg_ui_stereo_enable(tg_ui *ui) {
+    if (!ui || ui->canvas || ui->popup) return -1;
+    if (ui->stereo_on) return 0;
+    if (ui->stereo_failed) return -1;
+    if (!ui->disp || !ui->ion || !ui->dev || !H.timing_set) {
+        ui_log(ui, 'W', "stereo: display HAL timing not available, staying mono");
+        ui->stereo_failed = 1;
+        return -1;
+    }
+    if (!ui->stereo_frames) {
+        for (int v = 0; v < 2; v++) {
+            for (int i = 0; i < UI_FRAMES; i++) {
+                void *d = calloc(1, FRM_DESC_SZ);
+                if (!d || H.mem_alloc(ui->ion, (void **)((uint8_t *)d + FRM_MEM), S_FRAME_BYTES, 0x80, 0, 0) != 0) {
+                    ui_log(ui, 'W', "stereo: vop %d frame %d: no memory", v, i);
+                    ui->stereo_failed = 1;
+                    return -1;
+                }
+                void *va = NULL;
+                H.mem_map(PTR(d, FRM_MEM), &va);
+                if (!va) {
+                    ui_log(ui, 'W', "stereo: vop %d frame %d: map failed", v, i);
+                    ui->stereo_failed = 1;
+                    return -1;
+                }
+                memset(va, 16, S_LUMA);
+                memset((uint8_t *)va + S_LUMA, 128, S_LUMA / 2);
+                set_desc_geom(d, S_W, S_H, S_STRIDE);
+                ui->sdesc[v][i] = d;
+                ui->sva[v][i] = va;
+            }
+        }
+        ui->stereo_frames = 1;
+    }
+    if (!ui->disp1) {
+        if (H.display_open(ui->dev, &ui->disp1, 1) != 0) {
+            ui_log(ui, 'W', "stereo: display_open(vop 1) failed, staying mono");
+            ui->disp1 = NULL;
+            ui->stereo_failed = 1;
+            return -1;
+        }
+        ui->plane1 = 4;                      /* VIDEO0 */
+        if (H.aquire_plane(ui->disp1, 6, &ui->plane1) != 0) {
+            ui_log(ui, 'W', "stereo: acquire VIDEO0 on vop 1 failed, staying mono");
+            ui->disp1 = NULL;
+            ui->stereo_failed = 1;
+            return -1;
+        }
+    }
+    if (H.register_frame_cycle_callback(ui->disp, ui->plane, on_pop, ui) != 0)
+        ui_log(ui, 'W', "stereo: vop 0 frame-cycle callback failed");
+    if (H.register_frame_cycle_callback(ui->disp1, ui->plane1, on_pop, ui) != 0)
+        ui_log(ui, 'W', "stereo: vop 1 frame-cycle callback failed");
+    stereo_blend(ui, 1, 0);                  /* hidden until the first stereo frame */
+    ui->bl_vop[0] = -1;
+    disp_timing_t t = { STEREO_TIMING_3D, 0, 0 };
+    if (H.timing_set(ui->disp, &t) != 0) {
+        ui_log(ui, 'W', "stereo: timing_set(%u) failed, staying mono", STEREO_TIMING_3D);
+        ui->stereo_failed = 1;
+        return -1;
+    }
+    ui->bl_vop[0] = ui->bl_vop[1] = -1;      /* timing switches forget the planes' blending state */
+    ui->stereo_on = 1;
+    ui->stereo_ready = 1;
+    ui_log(ui, 'I', "stereo: 3D timing %u on, VOP0 + VOP1 at %dx%d per eye", STEREO_TIMING_3D, S_W, S_H);
+    return 0;
+}
+
+/* Back to 2D timing and blending; VOP1 stays acquired for a later re-enable. */
+static void stereo_stop(tg_ui *ui) {
+    if (!ui->stereo_on) return;
+    ui->stereo_on = 0;
+    ui->stereo_ready = 0;
+    stereo_blend(ui, 1, 0);
+    stereo_blend(ui, 0, 0);
+    if (ui->disp) stereo_timing_off(ui);
+    /* VOP0's 2D plane needs its blending back after the timing switch */
+    ui->bl_vop[0] = -1;
+    ui->bl_vop[1] = -1;
+    stereo_blend(ui, 0, 1);
+    pthread_mutex_lock(&ui->mu);
+    memset(ui->sbusy, 0, sizeof ui->sbusy);
+    pthread_mutex_unlock(&ui->mu);
+}
+
+/* Live switch back to 2D (config change): timing restored, VOP1 kept for re-enable. */
+void tg_ui_stereo_disable(tg_ui *ui) {
+    if (!ui) return;
+    stereo_stop(ui);
+    ui->stereo_failed = 0;
+}
+
+/* Final teardown (tg_ui_close): also release the VOP1 plane. */
+void tg_ui_stereo_close(tg_ui *ui) {
+    if (!ui) return;
+    stereo_stop(ui);
+    if (ui->disp1) {
+        stereo_blend(ui, 1, 0);
+        if (H.release_plane && H.release_plane(ui->disp1, ui->plane1) != 0)
+            ui_log(ui, 'W', "stereo: release_plane(vop 1) failed");
+        ui->disp1 = NULL;                    /* no display_close: see screen_close */
+    }
+}
+
+/* SBS RGB565 frame (w = 2 * eye width): left eye to VOP0, right eye to VOP1. */
+int tg_ui_present_rgb565_stereo(tg_ui *ui, const uint16_t *src, int w, int h) {
+    if (!ui || !ui->stereo_on || !ui->disp1 || !src || w < 32 || h < 16 || (w & 1)) return -1;
+    ui_state_flush(ui);
+    int eye_w = w / 2;
+    int s0 = stereo_slot(ui, 0), s1 = stereo_slot(ui, 1);
+    if (s0 < 0 || s1 < 0) {
+        if (s0 >= 0) stereo_release_slot(ui, 0, s0);
+        if (s1 >= 0) stereo_release_slot(ui, 1, s1);
+        ui_log(ui, 'W', "stereo: no free frame");
+        return -1;
+    }
+    rgb565_to_nv12_eye(src, w, eye_w, h, ui->sva[0][s0]);
+    rgb565_to_nv12_eye(src + eye_w, w, eye_w, h, ui->sva[1][s1]);
+    if (ui->show_fps) {
+        fps_draw_nv12(ui->sva[0][s0], S_W, S_H, S_STRIDE, S_LUMA, ui->fps_val);
+        fps_draw_nv12(ui->sva[1][s1], S_W, S_H, S_STRIDE, S_LUMA, ui->fps_val);
+    }
+    int r0 = stereo_push(ui, 0, s0);
+    int r1 = stereo_push(ui, 1, s1);
+    if (r0 != 0 && r1 == 0) {
+        /* keep the planes paired: nothing more to do, the eye that failed was released */
+    }
+    stereo_blend(ui, 0, 1);
+    stereo_blend(ui, 1, 1);
+    if (r0 == 0 && r1 == 0 && !ui->pushed++) ui_log(ui, 'I', "first stereo frame on the video planes");
+    return (r0 == 0 && r1 == 0) ? 0 : -1;
+}
+
+/* The 1920x1080 canvas (banners, menus, "Starting...") to both eyes at zero disparity. */
+int tg_ui_present_stereo_canvas(tg_ui *ui) {
+    if (!ui || !ui->stereo_on || !ui->disp1) return -1;
+    ui_state_flush(ui);
+    int s0 = stereo_slot(ui, 0), s1 = stereo_slot(ui, 1);
+    if (s0 < 0 || s1 < 0) {
+        if (s0 >= 0) stereo_release_slot(ui, 0, s0);
+        if (s1 >= 0) stereo_release_slot(ui, 1, s1);
+        ui_log(ui, 'W', "stereo: no free frame");
+        return -1;
+    }
+    downscale_1080_to_nv12_720(ui->px, ui->sva[0][s0]);
+    memcpy(ui->sva[1][s1], ui->sva[0][s0], S_FRAME_BYTES);
+    int r0 = stereo_push(ui, 0, s0);
+    int r1 = stereo_push(ui, 1, s1);
+    stereo_blend(ui, 0, 1);
+    stereo_blend(ui, 1, 1);
+    if (r0 == 0 && r1 == 0 && !ui->pushed++) ui_log(ui, 'I', "first stereo frame on the video planes");
+    return (r0 == 0 && r1 == 0) ? 0 : -1;
 }
 
 static int screen_open(tg_ui *ui) {
@@ -575,6 +1078,7 @@ static int screen_open(tg_ui *ui) {
 }
 
 static void screen_close(tg_ui *ui) {
+    tg_ui_stereo_close(ui);                      /* restore 2D timing, release VOP1 (sticktime mod) */
     if (ui->disp) {
         H.release_plane(ui->disp, ui->plane);
         /* no duss_hal_display_close: it dereferences NULL inside the HAL when the
@@ -615,70 +1119,6 @@ int tg_ui_present(tg_ui *ui) {
     return 0;
 }
 
-/* sticktime mod local change (see vendor/tgkit/PROVENANCE.md): present a small RGB565 frame
- * straight into the NV12 frame buffer, skipping the 1920x1080 BGRA canvas (the canvas round trip
- * costs ~20 ms of DRAM traffic on the goggles). Luma comes from a 64K LUT, chroma from a 64K U/V
- * LUT of the source pixel at each 2x2 output block. The scaling is nearest neighbour. */
-static void rgb565_to_nv12(const uint16_t *src, int sw, int sh, uint8_t *dst) {
-    static uint8_t ylut[65536];
-    static uint16_t uvlut[65536];         /* little-endian bytes: U low, V high */
-    static uint16_t xmap[TG_UI_W], cmap[TG_UI_W / 2], ymap[TG_UI_H];
-    static int maps_w = -1, maps_h = -1;
-    if (maps_w != sw || maps_h != sh) {
-        for (int i = 0; i < 65536; i++) {
-            int r5 = (i >> 11) & 31, g6 = (i >> 5) & 63, b5 = i & 31;
-            int r = (r5 << 3) | (r5 >> 2), g = (g6 << 2) | (g6 >> 4), b = (b5 << 3) | (b5 >> 2);
-            ylut[i] = (uint8_t)(16 + ((47 * r + 157 * g + 16 * b + 128) >> 8));
-            int u = 128 + ((-26 * r - 87 * g + 112 * b + 128) >> 8);
-            int v = 128 + ((112 * r - 102 * g - 10 * b + 128) >> 8);
-            uvlut[i] = (uint16_t)(u | (v << 8));
-        }
-        for (int x = 0; x < TG_UI_W; x++) xmap[x] = (uint16_t)((uint64_t)x * (uint64_t)sw / TG_UI_W);
-        for (int i = 0; i < TG_UI_W / 2; i++) cmap[i] = (uint16_t)((uint64_t)(2 * i) * (uint64_t)sw / TG_UI_W);
-        for (int y = 0; y < TG_UI_H; y++) ymap[y] = (uint16_t)((uint64_t)y * (uint64_t)sh / TG_UI_H);
-        maps_w = sw;
-        maps_h = sh;
-    }
-    uint8_t *uv = dst + LUMA;
-    if (TG_UI_W % sw == 0 && sw > 0) {
-        const int sx = TG_UI_W / sw;
-        static uint8_t row[TG_UI_W];
-        for (int sy = 0; sy < sh; sy++) {
-            const uint16_t *s = src + (size_t)sy * sw;
-            if (sx == 3) {
-                for (int x = 0; x < sw && 3 * x + 2 < TG_UI_W; x++) {
-                    uint8_t v = ylut[s[x]];
-                    row[3 * x] = v; row[3 * x + 1] = v; row[3 * x + 2] = v;
-                }
-            } else if (sx == 2) {
-                for (int x = 0; x < sw && 2 * x + 1 < TG_UI_W; x++) {
-                    uint8_t v = ylut[s[x]];
-                    row[2 * x] = v; row[2 * x + 1] = v;
-                }
-            } else if (sx == 1) {
-                for (int x = 0; x < TG_UI_W && x < sw; x++) row[x] = ylut[s[x]];
-            } else {
-                for (int x = 0; x < TG_UI_W; x++) row[x] = ylut[s[xmap[x]]];
-            }
-            int y0 = (int)((int64_t)sy * TG_UI_H / sh);
-            int y1 = (int)((int64_t)(sy + 1) * TG_UI_H / sh);
-            for (int y = y0; y < y1; y++) memcpy(dst + (size_t)y * STRIDE, row, TG_UI_W);
-        }
-    } else {
-        for (int y = 0; y < TG_UI_H; y++) {
-            const uint16_t *s = src + (size_t)ymap[y] * sw;
-            uint8_t *d = dst + (size_t)y * STRIDE;
-            for (int x = 0; x < TG_UI_W; x++) d[x] = ylut[s[xmap[x]]];
-        }
-    }
-    int npairs = TG_UI_W / 2;
-    for (int oy = 0; oy < TG_UI_H / 2; oy++) {
-        const uint16_t *s = src + (size_t)ymap[oy * 2] * sw;
-        uint16_t *c = (uint16_t *)(uv + (size_t)oy * STRIDE);
-        for (int i = 0; i < npairs && i < (int)(sizeof cmap / sizeof cmap[0]); i++) c[i] = uvlut[s[cmap[i]]];
-    }
-}
-
 int tg_ui_present_rgb565(tg_ui *ui, const uint16_t *src, int w, int h) {
     if (!ui || ui->canvas || ui->popup || !ui->disp || !src || w < 16 || h < 16) return -1;
     ui_state_flush(ui);
@@ -692,6 +1132,7 @@ int tg_ui_present_rgb565(tg_ui *ui, const uint16_t *src, int w, int h) {
     }
     if (slot < 0) { ui_log(ui, 'W', "no free frame"); return -1; }
     rgb565_to_nv12(src, w, h, ui->va[slot]);
+    if (ui->show_fps) fps_draw_nv12(ui->va[slot], TG_UI_W, TG_UI_H, STRIDE, LUMA, ui->fps_val);
     if (H.push_frame(ui->disp, ui->plane, ui->desc[slot]) != 0) {
         pthread_mutex_lock(&ui->mu);
         ui->busy[slot] = 0;
@@ -857,6 +1298,72 @@ int tg_ui_present_rgb565(tg_ui *ui, const uint16_t *src, int w, int h) {
     return -1;
 }
 
+/* host stereo: no display HAL, so stereo always "enables"; the two eyes are converted to
+ * 1280x720 NV12 exactly as on the device and optionally dumped (TG_UI_STEREO_DUMP pattern,
+ * one frame = eye 0 then eye 1, each S_FRAME_BYTES = 1280*720*3/2 bytes) for host tests */
+int tg_ui_stereo_enable(tg_ui *ui) {
+    if (!ui || ui->canvas || ui->popup) return -1;
+    ui->stereo_on = 1;
+    ui->stereo_ready = 1;
+    return 0;
+}
+
+void tg_ui_stereo_disable(tg_ui *ui) {
+    if (!ui) return;
+    ui->stereo_on = 0;
+    ui->stereo_ready = 0;
+    ui->stereo_failed = 0;
+}
+
+void tg_ui_stereo_close(tg_ui *ui) { tg_ui_stereo_disable(ui); }
+
+void tg_ui_reset_stale_3d(void) {}
+
+static int stereo_dump_frame(tg_ui *ui, const uint8_t *e0, const uint8_t *e1) {
+    const char *pat = getenv("TG_UI_STEREO_DUMP");
+    ui->pushed++;
+    if (!pat) return 0;
+    char p[512];
+    snprintf(p, sizeof p, pat, ui->dump_n++);
+    FILE *f = fopen(p, "wb");
+    if (!f) return -1;
+    int ok = fwrite(e0, 1, S_FRAME_BYTES, f) == S_FRAME_BYTES && fwrite(e1, 1, S_FRAME_BYTES, f) == S_FRAME_BYTES;
+    fclose(f);
+    return ok ? 0 : -1;
+}
+
+int tg_ui_present_rgb565_stereo(tg_ui *ui, const uint16_t *src, int w, int h) {
+    if (!ui || !ui->stereo_on || !src || w < 32 || h < 16 || (w & 1)) return -1;
+    static uint8_t *eye[2];
+    if (!eye[0]) {
+        eye[0] = malloc(S_FRAME_BYTES);
+        eye[1] = malloc(S_FRAME_BYTES);
+    }
+    if (!eye[0] || !eye[1]) return -1;
+    int eye_w = w / 2;
+    rgb565_to_nv12_eye(src, w, eye_w, h, eye[0]);
+    rgb565_to_nv12_eye(src + eye_w, w, eye_w, h, eye[1]);
+    if (ui->show_fps) {
+        fps_draw_nv12(eye[0], S_W, S_H, S_STRIDE, S_LUMA, ui->fps_val);
+        fps_draw_nv12(eye[1], S_W, S_H, S_STRIDE, S_LUMA, ui->fps_val);
+    }
+    return stereo_dump_frame(ui, eye[0], eye[1]);
+}
+
+int tg_ui_present_stereo_canvas(tg_ui *ui) {
+    if (!ui || !ui->stereo_on) return -1;
+    ui_state_flush(ui);
+    static uint8_t *eye[2];
+    if (!eye[0]) {
+        eye[0] = malloc(S_FRAME_BYTES);
+        eye[1] = malloc(S_FRAME_BYTES);
+    }
+    if (!eye[0] || !eye[1]) return -1;
+    downscale_1080_to_nv12_720(ui->px, eye[0]);
+    memcpy(eye[1], eye[0], S_FRAME_BYTES);
+    return stereo_dump_frame(ui, eye[0], eye[1]);
+}
+
 /* TIMEOUT in $TG_UI_KEYS is a wait that ran out: TG_UI_NONE when the app waits with a timeout,
  * skipped when it waits forever (such a wait never runs out). */
 static int key_next(tg_ui *ui, int timeout_ms) {
@@ -948,6 +1455,8 @@ static tg_ui *open_common(const char *app, int popup, int x, int y, int w, int h
     ui->pop_x = x; ui->pop_y = y; ui->pop_w = w; ui->pop_h = h;
     snprintf(ui->app, sizeof ui->app, "%s", app ? app : "ui");
     ui->lease_fd = ui->key_fd[0] = ui->key_fd[1] = ui->popup_fd = ui->popup_lock = ui->sound_fd = -1;
+    ui->bl_vop[0] = ui->bl_vop[1] = -1;
+    ui->plane1 = 4;
     pthread_mutex_init(&ui->mu, NULL);
     ui->opened_ms = tgc_mono_ms();
     signal(SIGTERM, on_stop);

@@ -1246,6 +1246,14 @@ static int setup_state(lua_State *L) {
     lua_pushboolean(L, 1);
     lua_setglobal(L, "STICKTIME_AV");
   }
+  /* sticktime mod local change: stereo globals before the game chunk loads (its layout and
+   * draw wrappers are set up at load time) */
+  if (e->cfg.stereo_ipd > 0) {
+    lua_pushboolean(L, 1);
+    lua_setglobal(L, "STICKTIME_STEREO");
+    push_num(L, e->cfg.stereo_ipd);
+    lua_setglobal(L, "STICKTIME_IPD");
+  }
 
   luaL_newlib(L, LCD_FUNCS);
   lua_setglobal(L, "lcd");

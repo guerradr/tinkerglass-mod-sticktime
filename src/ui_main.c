@@ -32,12 +32,36 @@
 #endif
 
 #include "frame_abi.h"
+#include "tg_config.h"
 #include "tg_ui.h"
 #include "tgc.h"
 
-/* vendored toolkit extension (vendor/tgkit/ui.c, see PROVENANCE.md): present a small RGB565
- * frame straight into the video plane without the 1920x1080 BGRA canvas */
+/* vendored toolkit extensions (vendor/tgkit/ui.c, see PROVENANCE.md): present a small RGB565
+ * frame straight into the video plane without the 1920x1080 BGRA canvas, and the stereo 3D
+ * two-plane path (VOP0 left eye + VOP1 right eye at timing 1901) */
 int tg_ui_present_rgb565(tg_ui *ui, const uint16_t *src, int w, int h);
+int tg_ui_stereo_enable(tg_ui *ui);
+void tg_ui_stereo_disable(tg_ui *ui);
+int tg_ui_present_rgb565_stereo(tg_ui *ui, const uint16_t *src, int w, int h);
+int tg_ui_present_stereo_canvas(tg_ui *ui);
+void tg_ui_reset_stale_3d(void);
+void tg_ui_set_fps(tg_ui *ui, int show, int fps);   /* real presented fps overlay on the frames */
+
+/* The game's Show FPS setting lives in its save file (sd/SCRIPTS/TOOLS/StickTime.dat, "fps=1").
+ * The game no longer draws its own counter; when this is on, the UI draws the real presented
+ * frames/s at the bottom centre instead. */
+static int game_show_fps(const char *run_dir) {
+    char path[1200], buf[2048];
+    snprintf(path, sizeof path, "%s/sd/SCRIPTS/TOOLS/StickTime.dat", run_dir);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    size_t n = fread(buf, 1, sizeof buf - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    for (char *p = strstr(buf, "fps="); p; p = strstr(p + 1, "fps="))
+        if (p == buf || p[-1] == ' ' || p[-1] == '\n' || p[-1] == '\t') return atoi(p + 4) != 0;
+    return 0;
+}
 
 #define OUT_W TG_UI_W
 #define OUT_H TG_UI_H
@@ -214,14 +238,14 @@ static void overlay_banner(tg_ui *ui, const char *title, const char *sub, uint32
     }
 }
 
-static void draw_message(tg_ui *ui, uint32_t *px, const char *title, const char *text) {
+static void draw_message(tg_ui *ui, uint32_t *px, const char *title, const char *text, bool stereo) {
     (void)px;
     tg_ui_gradient(ui, 0xFF071216u, 0xFF0D1B20u);
     int tw = tg_ui_text_width(ui, TG_FONT_TITLE, title);
     tg_ui_text(ui, TG_FONT_TITLE, (OUT_W - tw) / 2, OUT_H / 2 - 70, title, 0xFFE8F1F1u);
     int mw = tg_ui_text_width(ui, TG_FONT_BODY, text);
     tg_ui_text(ui, TG_FONT_BODY, (OUT_W - mw) / 2, OUT_H / 2 + 10, text, 0xFF93A7ABu);
-    tg_ui_present(ui);
+    if (!(stereo && tg_ui_present_stereo_canvas(ui) == 0)) tg_ui_present(ui);
 }
 
 /* ---- key socket to sticktime_sim ------------------------------------------------------- */
@@ -269,6 +293,57 @@ static int64_t mono_us(void) {
     return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }
 
+/* ---- simulator child ------------------------------------------------------------------ */
+
+/* The size and eye baseline the sim renders at for a config: mono frames are per-eye size
+ * (render_res); stereo frames are side by side (2 * eye width x eye height) and the sim sets
+ * STICKTIME_STEREO / STICKTIME_IPD for the game's stereo patch. allow_stereo false (the
+ * display's 3D setup failed) forces the mono frame for the same config. */
+static void sim_args(const st_config_t *cfg, bool allow_stereo, char *size, size_t n, float *ipd) {
+    int ew, eh;
+    st_config_eye_size(cfg, &ew, &eh);
+    if (allow_stereo && !strcmp(cfg->stereo, "sbs")) {
+        snprintf(size, n, "%dx%d", 2 * ew, eh);
+        *ipd = st_config_ipd_m(cfg);
+    } else {
+        snprintf(size, n, "%dx%d", ew, eh);
+        *ipd = 0;
+    }
+}
+
+static pid_t sim_spawn(const char *sim, const char *run_dir, const char *size, float ipd, const char *input) {
+    char ipd_s[32];
+    snprintf(ipd_s, sizeof ipd_s, "%.3f", (double)ipd);
+    pid_t pid = fork();
+    if (pid == 0) {
+        unsetenv("LD_PRELOAD");
+#ifdef __linux__
+        prctl(PR_SET_PDEATHSIG, SIGTERM);
+#endif
+        if (ipd > 0)
+            execl(sim, "sticktime_sim", "--base", run_dir, "--video", "tg", "--size", size, "--ipd", ipd_s,
+                  "--input", input, (char *)NULL);
+        else
+            execl(sim, "sticktime_sim", "--base", run_dir, "--video", "tg", "--size", size, "--input", input,
+                  (char *)NULL);
+        _exit(127);
+    }
+    return pid;
+}
+
+static void sim_stop(pid_t *pid) {
+    if (*pid <= 0) return;
+    kill(*pid, SIGTERM);
+    for (int i = 0; i < 40; i++) {
+        int st = 0;
+        if (waitpid(*pid, &st, WNOHANG) == *pid) { *pid = -1; return; }
+        usleep(25000);
+    }
+    kill(*pid, SIGKILL);
+    waitpid(*pid, NULL, 0);
+    *pid = -1;
+}
+
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -278,22 +353,26 @@ int main(int argc, char **argv) {
     exe_dir(dir, sizeof dir);
     snprintf(sim, sizeof sim, "%s/sticktime_sim", dir);
     lut_init();
+    tg_ui_reset_stale_3d();      /* after a SIGKILLed stereo session: VOP0 back to 2D timing */
 
-    /* start the simulator */
-    pid_t pid = fork();
-    if (pid == 0) {
-        unsetenv("LD_PRELOAD");
-#ifdef __linux__
-        prctl(PR_SET_PDEATHSIG, SIGTERM);
-#endif
-        execl(sim, "sticktime_sim", "--base", run_dir, "--video", "tg", "--size", "640x360", (char *)NULL);
-        _exit(127);
-    }
+    /* $TG_CONFIG_FILE: stereo / eye_sep / render_res / input_source (re-read every 500 ms; a
+     * change restarts the sim with the new arguments) */
+    st_config_t cfg, cfg_new;
+    st_config_load(&cfg, NULL);
+    char cur_size[32];
+    float cur_ipd = 0;
+    bool stereo_failed = false;  /* stereo setup failed: this config stays mono until it changes */
+    sim_args(&cfg, true, cur_size, sizeof cur_size, &cur_ipd);
+    tgc_log('I', "sticktime", "config: stereo=%s eye_sep=%d render_res=%s input=%s -> sim --size %s%s",
+            cfg.stereo, cfg.eye_sep, cfg.render_res, cfg.input_source, cur_size, cur_ipd > 0 ? " --ipd" : "");
+
+    pid_t pid = sim_spawn(sim, run_dir, cur_size, cur_ipd, cfg.input_source);
     if (pid < 0) {
         tgc_log('E', "sticktime", "fork failed: %s", strerror(errno));
         return 1;
     }
-    tgc_log('I', "sticktime", "started sticktime_sim pid %d (%s, base %s)", (int)pid, sim, run_dir);
+    tgc_log('I', "sticktime", "started sticktime_sim pid %d (%s, base %s, size %s%s, ipd %.3f, input %s)", (int)pid, sim,
+            run_dir, cur_size, cur_ipd > 0 ? " sbs" : " mono", (double)cur_ipd, cfg.input_source);
 
     tg_ui *ui = tg_ui_open("sticktime");
     if (!ui) {
@@ -314,6 +393,11 @@ int main(int argc, char **argv) {
     bool sim_dead = false;
     int64_t last_redraw_ms = 0;
     uint32_t last_flags = 0;
+    bool stereo_active = false;  /* the two-plane 3D display is on for the current sim */
+    /* real presented fps overlay (the game's Show FPS setting, drawn by the presenter) */
+    int show_fps = game_show_fps(run_dir);
+    int fps_frames = 0, fps_val = 0, fps_valid = 0;
+    int64_t fps_at = mono_ms();
 #ifdef TG_HOST
     /* host tests: limit the PPM dumps and the run time */
     const char *snap_s = getenv("STICKTIME_UI_SNAPSHOT_MS");
@@ -324,11 +408,12 @@ int main(int argc, char **argv) {
     bool have_presented = false;
 #endif
 
-    draw_message(ui, px, "StickTime", "Starting...");
+    draw_message(ui, px, "StickTime", "Starting...", false);
 
     int64_t stat_at = mono_ms();
     int64_t blit_us = 0, present_us = 0;
     int stat_presented = 0, stat_new = 0;
+    int64_t cfg_at = 0;
 
     for (;;) {
 #ifndef TG_HOST
@@ -366,13 +451,28 @@ int main(int argc, char **argv) {
             }
             if (b) key_send(&key_fd, run_dir, b, &key_retry_at, now_ms);
         }
+        if (now_ms >= cfg_at) {
+            cfg_at = now_ms + 500;
+            show_fps = game_show_fps(run_dir);
+            st_config_load(&cfg_new, NULL);
+            if (st_config_diff(&cfg_new, &cfg)) {
+                bool respawn = strcmp(cfg_new.render_res, cfg.render_res) || strcmp(cfg_new.stereo, cfg.stereo) ||
+                               cfg_new.eye_sep != cfg.eye_sep || strcmp(cfg_new.input_source, cfg.input_source);
+                tgc_log('I', "sticktime", "config: stereo=%s eye_sep=%d render_res=%s input=%s%s", cfg_new.stereo,
+                        cfg_new.eye_sep, cfg_new.render_res, cfg_new.input_source,
+                        respawn ? " -> restarting sim" : "");
+                cfg = cfg_new;
+                stereo_failed = false;
+                if (respawn) goto respawn;
+            }
+        }
         /* child gone? */
         if (!sim_dead) {
             int st = 0;
             if (waitpid(pid, &st, WNOHANG) == pid) {
                 sim_dead = true;
                 tgc_log('I', "sticktime", "sticktime_sim exited (status %d)", st);
-                draw_message(ui, px, "StickTime", "The simulator stopped.");
+                draw_message(ui, px, "StickTime", "The simulator stopped.", stereo_active);
                 break;
             }
         }
@@ -397,16 +497,48 @@ int main(int argc, char **argv) {
             }
         }
         if (!got) continue;
-#ifndef TG_HOST
-        if (!(last_flags & (ST_FRAME_FLAG_FAILSAFE | ST_FRAME_FLAG_NO_RC))) {
-            /* normal frame: RGB565 straight to the video plane (skips the BGRA canvas) */
-            int64_t f0 = mono_us();
-            tg_ui_present_rgb565(ui, frame_pixels(&fv), fv.w, fv.h);
-            present_us += mono_us() - f0;
-            stat_presented++;
-            goto stats;
+        /* stereo: the first side-by-side frame turns the two-plane 3D display on */
+        if (!stereo_active && !stereo_failed && !strcmp(cfg.stereo, "sbs") &&
+            (last_flags & ST_FRAME_FLAG_STEREO_SBS) && fv.w > 0) {
+            if (tg_ui_stereo_enable(ui) == 0) {
+                stereo_active = true;
+                tgc_log('I', "sticktime", "stereo: two-plane 3D on (VOP0 + VOP1, %dx%d per eye)", fv.w / 2, fv.h);
+            } else {
+                stereo_failed = true;
+                tgc_log('W', "sticktime", "stereo: display setup failed, falling back to mono");
+                goto respawn;
+            }
         }
+#ifdef TG_HOST
+        if (snap_every > 0 && have_presented && now_ms - last_present_ms < snap_every) continue;
+        last_present_ms = now_ms;
+        have_presented = true;
 #endif
+        if (!(last_flags & (ST_FRAME_FLAG_FAILSAFE | ST_FRAME_FLAG_NO_RC))) {
+            /* normal frame: RGB565 straight to the video plane(s) (skips the BGRA canvas) */
+            int64_t f0 = mono_us();
+            int64_t fnow = mono_ms();
+            fps_frames++;
+            if (fnow - fps_at >= 500) {
+                fps_val = (int)((fps_frames * 1000 + (fnow - fps_at) / 2) / (fnow - fps_at));
+                fps_valid = 1;
+                fps_frames = 0;
+                fps_at = fnow;
+            }
+            tg_ui_set_fps(ui, show_fps && fps_valid, fps_val);
+            int rc;
+            if (stereo_active) rc = tg_ui_present_rgb565_stereo(ui, frame_pixels(&fv), fv.w, fv.h);
+            else rc = tg_ui_present_rgb565(ui, frame_pixels(&fv), fv.w, fv.h);
+            if (rc == 0) {
+                present_us += mono_us() - f0;
+                stat_presented++;
+                goto stats;
+            }
+        }
+        fps_frames = 0;
+        fps_at = mono_ms();
+        fps_valid = 0;
+        tg_ui_set_fps(ui, 0, 0);
         {
             int64_t t0 = mono_us();
             frame_blit_canvas(&fv, px);
@@ -416,20 +548,21 @@ int main(int argc, char **argv) {
             overlay_banner(ui, "FAILSAFE", "RC link lost - throttle cut. Move the sticks to neutral to re-arm.", 0xFFB00020u);
         else if (last_flags & ST_FRAME_FLAG_NO_RC)
             overlay_banner(ui, "WAITING FOR RC STREAM", "Turn ELRS Joy on in Mods > ELRS Joy (close ELRS Sticks)", 0xFFB45309u);
-#ifdef TG_HOST
-        if (snap_every > 0 && have_presented && now_ms - last_present_ms < snap_every) continue;
-        last_present_ms = now_ms;
-        have_presented = true;
-#endif
         {
             int64_t p0 = mono_us();
-            tg_ui_present(ui);
-            present_us += mono_us() - p0;
-            stat_presented++;
+            int shown = 0;
+            if (stereo_active)
+                shown = tg_ui_present_stereo_canvas(ui) == 0;   /* same banner in both eyes */
+            else {
+                tg_ui_present(ui);
+                shown = 1;
+            }
+            if (shown) {
+                present_us += mono_us() - p0;
+                stat_presented++;
+            }
         }
-#ifndef TG_HOST
     stats:;
-#endif
         if (now_ms - stat_at >= 2000) {
             double sec = (double)(now_ms - stat_at) / 1000.0;
             tgc_log('I', "sticktime", "ui: %d frames (%.1f fps), sim %.1f Hz; blit %.1f ms, present %.1f ms",
@@ -440,23 +573,45 @@ int main(int argc, char **argv) {
             blit_us = present_us = 0;
             stat_presented = stat_new = 0;
         }
+        continue;
+
+    respawn:;
+        if (stereo_active) {
+            tg_ui_stereo_disable(ui);
+            stereo_active = false;
+        }
+        sim_stop(&pid);
+        frame_close(&fv);
+        {
+            char fp[1200];
+            snprintf(fp, sizeof fp, "%s/" ST_FRAME_NAME, run_dir);
+            unlink(fp);
+        }
+        if (key_fd >= 0) { close(key_fd); key_fd = -1; }
+        sim_args(&cfg, !stereo_failed, cur_size, sizeof cur_size, &cur_ipd);
+        pid = sim_spawn(sim, run_dir, cur_size, cur_ipd, cfg.input_source);
+        if (pid < 0) {
+            tgc_log('E', "sticktime", "fork failed: %s", strerror(errno));
+            draw_message(ui, px, "StickTime", "The simulator stopped.", false);
+            break;
+        }
+        tgc_log('I', "sticktime", "started sticktime_sim pid %d (size %s%s, ipd %.3f, input %s)", (int)pid, cur_size,
+                cur_ipd > 0 ? " sbs" : " mono", (double)cur_ipd, cfg.input_source);
+        sim_dead = false;
+        have_frame = false;
+        last_flags = 0;
+        frame_retry_at = 0;
+        fps_frames = 0;
+        fps_at = mono_ms();
+        fps_valid = 0;
+        tg_ui_set_fps(ui, 0, 0);
+        draw_message(ui, px, "StickTime", "Starting...", false);
     }
 
     if (key_fd >= 0) close(key_fd);
     frame_close(&fv);
     tg_ui_close(ui);
-    if (!sim_dead) {
-        kill(pid, SIGTERM);
-        for (int i = 0; i < 40; i++) {
-            int st = 0;
-            if (waitpid(pid, &st, WNOHANG) == pid) { pid = -1; break; }
-            usleep(25000);
-        }
-        if (pid > 0) {
-            kill(pid, SIGKILL);
-            waitpid(pid, NULL, 0);
-        }
-    }
+    sim_stop(&pid);
     tgc_log('I', "sticktime", "closed");
     return 0;
 }

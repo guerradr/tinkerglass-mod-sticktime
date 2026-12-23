@@ -43,6 +43,8 @@ typedef struct {
   const char *script;        /* SD path of the tool, e.g. "/SCRIPTS/TOOLS/StickTime.lua" */
   bool test_hooks;           /* define the global STICKTIME_TEST = {} before the script loads */
   double lat;                /* STICKTIME_LAT in seconds; < 0 leaves it undefined */
+  double stereo_ipd;         /* > 0: STICKTIME_STEREO = true and STICKTIME_IPD = stereo_ipd (metres)
+                              * before the script loads (sticktime mod stereo patch); 0 = mono */
   bool av;                   /* STICKTIME_AV = true before the script loads: the picture goes to analog
                               * video (the color game outlines its HUD text, Colors Auto = Summer) */
   int stick_mode;            /* getStickMode(): 1..4 */

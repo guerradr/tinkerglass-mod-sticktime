@@ -41,9 +41,9 @@ typedef struct {
 } args_t;
 
 static void usage(FILE *f) {
-  fputs("usage: sticktime_sim [--base DIR] [--video tg|png|none] [--size WxH] [--frames N]\n"
-        "                    [--stream PATH] [--keys PATH] [--frame PATH] [--scenario FILE]\n"
-        "                    [--png-dir DIR] [--png-every N] [--print-template] [--version]\n", f);
+  fputs("usage: sticktime_sim [--base DIR] [--video tg|png|none] [--size WxH] [--ipd METRES] [--frames N]\n"
+        "                    [--input auto|elrs_wifi|dji_rc] [--stream PATH] [--keys PATH] [--frame PATH]\n"
+        "                    [--scenario FILE] [--png-dir DIR] [--png-every N] [--print-template] [--version]\n", f);
 }
 
 static int parse(args_t *a, int argc, char **argv) {
@@ -62,6 +62,19 @@ static int parse(args_t *a, int argc, char **argv) {
     else if (!strcmp(o, "--scenario")) TAKE(a->scenario);
     else if (!strcmp(o, "--video")) TAKE(a->h.video_backend);
     else if (!strcmp(o, "--png-dir")) TAKE(a->h.png_dir);
+    else if (!strcmp(o, "--ipd")) {
+      const char *s; TAKE(s);
+      a->h.ipd = (float)atof(s);
+      if (!(a->h.ipd >= 0.0f) || a->h.ipd > 1.0f) { fprintf(stderr, "bad --ipd %s\n", s); return -1; }
+    }
+    else if (!strcmp(o, "--input")) {
+      TAKE(a->h.input_source);
+      if (strcmp(a->h.input_source, "auto") && strcmp(a->h.input_source, "elrs_wifi") &&
+          strcmp(a->h.input_source, "dji_rc")) {
+        fprintf(stderr, "bad --input %s (auto, elrs_wifi, dji_rc)\n", a->h.input_source);
+        return -1;
+      }
+    }
     else if (!strcmp(o, "--png-every")) { const char *s; TAKE(s); a->h.png_every = atoi(s); }
     else if (!strcmp(o, "--frames")) { const char *s; TAKE(s); a->frames = atoi(s); }
     else if (!strcmp(o, "--size")) {
@@ -131,12 +144,13 @@ static uint32_t frame_status(host_t *h, int64_t now_us) {
   uint32_t flags = 0;
   if (h->tg) {
     tg_input_status_t ts;
-    tg_input_status(h->tg, now_us, &ts);
+    rc_input_status(h->tg, now_us, &ts);
     if (ts.link_ok) flags |= ST_FRAME_FLAG_LINK_OK;
     else if (ts.failsafe) flags |= ST_FRAME_FLAG_FAILSAFE;
     else flags |= ST_FRAME_FLAG_NO_RC;
   }
   if (!(h->etx && etx_loaded(h->etx) && h->last_result == 0)) flags |= ST_FRAME_FLAG_GAME_ERR;
+  if (h->opt.ipd > 0) flags |= ST_FRAME_FLAG_STEREO_SBS;
   return flags;
 }
 

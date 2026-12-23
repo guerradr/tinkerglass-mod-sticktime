@@ -21,7 +21,90 @@ local lcd = lcd
 local sqrt, sin, cos, floor = math.sqrt, math.sin, math.cos, math.floor
 local fmt = string.format
 local getValue, getTime = getValue, getTime
+-- Stereo (sticktime mod): the host sets STICKTIME_STEREO and STICKTIME_IPD (metres) before the
+-- script loads. With them the game renders side by side: the left eye in the left half of
+-- the LCD and the right eye in the right half (a per-eye screen of W = LCD_W / 2 x H). The
+-- lcd drawing methods are wrapped once to draw every primitive at the eye's x offset (so
+-- HUD and menus land at zero disparity); the 3D view shifts the camera along its right
+-- vector by -/+ STICKTIME_IPD / 2 (render below). State lives in the lcd table so the
+-- script needs no extra top-level locals.
+if STICKTIME_STEREO then
+  do
+    local rawLine, rawFill, rawText, rawNum, rawTri, rawRect = lcd.drawLine, lcd.drawFilledRectangle, lcd.drawText, lcd.drawNumber, lcd.drawFilledTriangle, lcd.drawRectangle
+    local dx = 0
+    local eyeW = floor(LCD_W / 2)
+    local qx, qy = { 0, 0, 0, 0 }, { 0, 0, 0, 0 }
+    local function DX(x) return x + dx end
+    -- The right eye is drawn second: anything it draws at local x < 0 would land in the
+    -- left eye's half (the firmware clips at the full framebuffer edge, not at the eye's),
+    -- so the right eye's primitives are clipped to x >= 0 here (y and the right edge are
+    -- the screen's edges already). The left eye (dx = 0) is unchanged.
+    local function clipTri(x1, y1, x2, y2, x3, y3)
+      local m, px, py = 0, x3, y3
+      local pin = px >= 0
+      for i = 1, 3 do
+        local cx, cy = x1, y1
+        if i == 2 then cx, cy = x2, y2 elseif i == 3 then cx, cy = x3, y3 end
+        local cin = cx >= 0
+        if cin ~= pin then
+          local t = (0 - px) / (cx - px)
+          m = m + 1
+          qx[m], qy[m] = 0, py + (cy - py) * t
+        end
+        if cin then
+          m = m + 1
+          qx[m], qy[m] = cx, cy
+        end
+        px, py, pin = cx, cy, cin
+      end
+      return m
+    end
+    lcd.drawLine = function(x1, y1, x2, y2, ...)
+      if dx > 0 and (x1 < 0 or x2 < 0) then
+        if x1 < 0 then
+          if x2 < 0 then return end
+          y1 = y1 + (y2 - y1) * (0 - x1) / (x2 - x1)
+          x1 = 0
+        else
+          y2 = y2 + (y1 - y2) * (0 - x2) / (x1 - x2)
+          x2 = 0
+        end
+      end
+      rawLine(x1 + dx, y1, x2 + dx, y2, ...)
+    end
+    lcd.drawFilledRectangle = function(x, y, w, h, ...)
+      if dx > 0 and x < 0 then
+        w = w + x
+        if w <= 0 then return end
+        x = 0
+      end
+      rawFill(x + dx, y, w, h, ...)
+    end
+    lcd.drawText = function(x, y, s, ...) rawText(DX(x), y, s, ...) end
+    lcd.drawNumber = function(x, y, v, ...) rawNum(DX(x), y, v, ...) end
+    lcd.drawFilledTriangle = function(x1, y1, x2, y2, x3, y3, ...)
+      if dx > 0 and (x1 < 0 or x2 < 0 or x3 < 0) then
+        local m = clipTri(x1, y1, x2, y2, x3, y3)
+        for i = 2, m - 1 do rawTri(qx[1] + dx, qy[1], qx[i] + dx, qy[i], qx[i + 1] + dx, qy[i + 1], ...) end
+      else
+        rawTri(x1 + dx, y1, x2 + dx, y2, x3 + dx, y3, ...)
+      end
+    end
+    lcd.drawRectangle = function(x, y, w, h, ...)
+      if dx > 0 and x < 0 then
+        w = w + x
+        if w <= 0 then return end
+        x = 0
+      end
+      rawRect(x + dx, y, w, h, ...)
+    end
+    lcd.clear = function(col) rawFill(dx, 0, eyeW, LCD_H, col or 0, 0) end
+    lcd.__stereo = true
+    lcd.__stereo_eye = function(eye) dx = eye * eyeW end
+  end
+end
 local W, H = LCD_W, LCD_H
+if lcd.__stereo then W = floor(LCD_W / 2) end
 local drawLine, fillRect, drawText, drawNumber = lcd.drawLine, lcd.drawFilledRectangle, lcd.drawText, lcd.drawNumber
 local SOLID, DOTTED = SOLID, DOTTED
 local fillTri = lcd.drawFilledTriangle
@@ -4863,10 +4946,7 @@ local render, hitTest, pauseHit, initUI
     if S.wind > 0 then windBox(WX, WY) end
     if S.sticks == 1 then drawSticks(SX, SY, SS, 4) end
     if TOUCH then pauseButton(PBX, m, PBS) end
-    -- (a row higher with the battery on: with the firmware's timings the line is wide enough to reach it)
-    if S.fps == 1 then
-      txt(W / 2, ALY - (S.sticks == 1 and SS + 2 or S.batt > 0 and hS + 2 or 0), fpsText(), SMLSIZE + CENTER + C.dim)
-    end
+    -- (Show FPS: the host UI draws the real presented fps at the bottom centre)
   end
 
   -- portrait radios (320x480): 4:3 FPV view on top, instrument panel below
@@ -4896,7 +4976,6 @@ local render, hitTest, pauseHit, initUI
     fillRect(m + ft, PTY, PTW - ft, 8, C.panel)
     fillRect(m, PTY, ft, 8, sT > 0.7 and C.bad or C.accent)
     if TOUCH then pauseButton(m, PBY, 38) end
-    if S.fps == 1 then drawText(m + 48, PFY, fpsText(), SMLSIZE + C.dim) end
   end
 
   local function bigCenter(s, col, sub)
@@ -5075,8 +5154,8 @@ local render, hitTest, pauseHit, initUI
     hit(x + MG * 4 + bw, cy, bw, bh, 2)
   end
 
-  render = function()
-    if state == MENU or (state == SETUP and prevState == MENU) then orbitCamera() else fpvCamera() end
+  render = (function()
+  local function renderEye()
     render3D()
     if state == MENU then
       if not PORTRAIT then fillRect(0, 0, W, H, C.black, 11) end
@@ -5123,6 +5202,22 @@ local render, hitTest, pauseHit, initUI
       end
     end
   end
+  return function()
+    if state == MENU or (state == SETUP and prevState == MENU) then orbitCamera() else fpvCamera() end
+    if not lcd.__stereo then renderEye() return end
+    local ipd = STICKTIME_IPD or 0.064
+    local bx, by, bz = kpx, kpy, kpz
+    local hx, hy, hz = krx * ipd * 0.5, kry * ipd * 0.5, krz * ipd * 0.5
+    lcd.__stereo_eye(0)
+    kpx, kpy, kpz = bx - hx, by - hy, bz - hz
+    renderEye()
+    lcd.__stereo_eye(1)
+    kpx, kpy, kpz = bx + hx, by + hy, bz + hz
+    renderEye()
+    lcd.__stereo_eye(0)
+    kpx, kpy, kpz = bx, by, bz
+  end
+  end)()
 
   hitTest = function(tx, ty)
     for j = 1, hitN do

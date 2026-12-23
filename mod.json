@@ -4,9 +4,9 @@
   "sdk": "^1.6.0",
   "id": "guerradr_sticktime",
   "name": "StickTime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "summary": "StickTime FPV simulator, flown with an ELRS radio through ELRS Joy.",
-  "description": "Runs the StickTime FPV simulator (the StickTime Pi C host with the StickTime Lua game unchanged) full screen on the Goggles 3. It reads only the 84-byte RC snapshot stream of the ELRS Joy mod (run/guerradr_elrs_joy/stream.sock); turn ELRS Joy on first and close ELRS Sticks. The sticks fly the quad, the goggle joystick opens and navigates the menus, and the screen shows FAILSAFE when the RC link drops. Beta: tested on the Goggles 3 (firmware 01.00.1600, Tinkerglass 0.5.0 / SDK 1.6.0) with a real ELRS TX on the goggles hotspot.",
+  "description": "Runs the StickTime FPV simulator (the StickTime Pi C host with the StickTime Lua game v1.11.0 plus a small stereo patch) full screen on the Goggles 3. It reads only the 84-byte RC snapshot stream of the ELRS Joy mod (run/guerradr_elrs_joy/stream.sock); turn ELRS Joy on first and close ELRS Sticks. The sticks fly the quad, the goggle joystick opens and navigates the menus, and the screen shows FAILSAFE when the RC link drops. Settings: stereo 3D (two-plane SBS, timing 1901, auto 960x540 mono / 1280x720 per stereo eye), render_res (auto / 640x360 / 960x540 / 1280x720 / 1920x1080) and input_source (dji_rc is a stub). The game's Show FPS setting drives a real presented-FPS counter at the bottom centre. Beta: tested on the Goggles 3 (firmware 01.00.1600, Tinkerglass 0.5.0 / SDK 1.6.0) with a real ELRS TX on the goggles hotspot.",
   "authors": [{ "name": "adigu", "github": "https://github.com/guerradr" }],
   "license": "GPL-2.0-only (sticktime_sim, vendored StickTime Pi); AGPL-3.0-or-later (sticktime_ui)",
   "links": {
@@ -21,8 +21,46 @@
   "capabilities": [
     "full-screen StickTime FPV simulator app",
     "reads the ELRS Joy stream socket (84-byte ELRJ records, ABI v1)",
-    "writes a frame file and a key socket in its run dir"
+    "writes a frame file and a key socket in its run dir",
+    "optional two-plane stereoscopic 3D (auto: 960x540 mono, 1280x720 per stereo eye)",
+    "render resolution setting"
   ],
+  "config": {
+    "stereo": {
+      "type": "enum",
+      "label": "3D stereo",
+      "default": "off",
+      "options": ["off", "sbs"],
+      "live": true,
+      "help": "Side-by-side stereoscopic view: each eye is rendered and shown on its own panel (left eye left camera, right eye right camera). Off = normal 2D. Takes effect on the next frame."
+    },
+    "eye_sep": {
+      "type": "int",
+      "label": "Eye separation",
+      "default": 4,
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "live": true,
+      "help": "Stereo baseline (depth strength): 4 = 0.08 m virtual eye distance. Higher = more depth, easier to overdo."
+    },
+    "render_res": {
+      "type": "enum",
+      "label": "Render resolution",
+      "default": "auto",
+      "options": ["auto", "640x360", "960x540", "1280x720", "1920x1080"],
+      "live": true,
+      "help": "Per-eye resolution the game renders at, scaled to the screen. auto = 960x540 in 2D and 1280x720 in 3D (the tested standards); explicit sizes: 640x360 = 3x upscale mono / 2x2 per stereo eye (~60 fps), 960x540 = 2x2 mono, 1280x720 = 1:1 stereo / 1.5x mono, 1920x1080 = native mono 1:1. Higher = sharper but more CPU; 1920x1080 and stereo 960x540/1920x1080 are heavy."
+    },
+    "input_source": {
+      "type": "enum",
+      "label": "RC input",
+      "default": "auto",
+      "options": ["auto", "elrs_wifi", "dji_rc"],
+      "live": true,
+      "help": "Sticks source: auto / elrs_wifi use the ELRS Joy stream socket; dji_rc is a stub (untested on RC 3 hardware, no sticks yet)."
+    }
+  },
   "build": {
     "bins": {
       "sticktime_sim": {
@@ -30,6 +68,8 @@
           "src/main.c",
           "src/sim_shm.c",
           "src/input_tg.c",
+          "src/input_dji.c",
+          "src/rc_input.c",
           "src/keys_sock.c",
           "src/video_tg.c",
           "src/assets.c",
@@ -48,13 +88,14 @@
           "-DLUA_FLOORN2I=1",
           "-DLUA_COMPAT_5_2",
           "-DLUA_USE_POSIX",
-          "-DSTP_VERSION=\"sticktime-gt-0.1.0\""
+          "-DSTP_VERSION=\"sticktime-gt-0.2.0\""
         ],
         "libs": ["m"]
       },
       "sticktime_ui": {
         "src": [
           "src/ui_main.c",
+          "src/tg_config.c",
           "vendor/tgkit/ui.c",
           "vendor/tgkit/draw.c",
           "vendor/tgkit/tgc.c"

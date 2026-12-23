@@ -54,6 +54,18 @@ struct tg_ui {
     uint8_t *va[UI_FRAMES];
     int busy[UI_FRAMES];
     uint8_t *nv12;                   /* staging (cached) before the copy to the frame */
+    /* stereo 3D (sticktime mod): VOP1 plane and 1280x720 frames (2 VOPs x UI_FRAMES) */
+    void *disp1;
+    int8_t plane1;
+    void *sdesc[2][UI_FRAMES];
+    uint8_t *sva[2][UI_FRAMES];
+    int sbusy[2][UI_FRAMES];
+    int stereo_frames;               /* the 1280x720 frames are allocated */
+    int stereo_ready;                /* VOP1 acquired */
+    int stereo_on;                   /* timing 1901 active, VOP0 + VOP1 frames */
+    int stereo_failed;               /* setup failed: stay mono, don't retry until config changes */
+    int bl_vop[2];                   /* last blending enable set per VOP (-1 = unknown) */
+    int show_fps, fps_val;           /* sticktime mod: real presented fps overlay on the frames */
     pthread_mutex_t mu;
     uint32_t pushed;
     int dump_n;                      /* host builds */
