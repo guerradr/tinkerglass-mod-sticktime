@@ -36,6 +36,9 @@
 
 static volatile sig_atomic_t g_stop;
 static void on_stop(int sig) { (void)sig; g_stop = 1; }
+#ifndef TG_HOST
+static int g_timing_guard_w = -1;       /* timing guard pipe (device): closed at tg_ui_close */
+#endif
 
 void ui_log(tg_ui *ui, char level, const char *fmt, ...) {
     va_list ap;
@@ -784,25 +787,63 @@ static int vop0_is_3d_timing(void) {
     return is_3d;
 }
 
+/* Restore VOP0 to 2D timing in this (forked) process; returns 0 on success. */
+static int reset_3d_timing_now(void) {
+    if (hal_load() < 0 || !H.timing_set) return 2;
+    void *dev = NULL, *disp = NULL;
+    uint32_t zero = 0;
+    if (H.device_open("/dev/dji_display", &zero, &dev) != 0) return 3;
+    if (H.display_open(dev, &disp, 0) != 0) return 4;
+    disp_timing_t t1 = { STEREO_TIMING_2D_NATIVE, 0, 0 };
+    if (H.timing_set(disp, &t1) == 0) return 0;
+    disp_timing_t t0 = { 0, 0, 0 };
+    return H.timing_set(disp, &t0) == 0 ? 0 : 5;
+}
+
 /* Reset VOP0 to 2D timing if a previous stereo session was killed with SIGKILL. */
 void tg_ui_reset_stale_3d(void) {
     if (!vop0_is_3d_timing()) return;
     pid_t p = fork();
-    if (p == 0) {
-        if (hal_load() < 0 || !H.timing_set) _exit(2);
-        void *dev = NULL, *disp = NULL;
-        uint32_t zero = 0;
-        if (H.device_open("/dev/dji_display", &zero, &dev) != 0) _exit(3);
-        if (H.display_open(dev, &disp, 0) != 0) _exit(4);
-        disp_timing_t t1 = { STEREO_TIMING_2D_NATIVE, 0, 0 };
-        if (H.timing_set(disp, &t1) == 0) _exit(0);
-        disp_timing_t t0 = { 0, 0, 0 };
-        _exit(H.timing_set(disp, &t0) == 0 ? 0 : 5);
-    }
+    if (p == 0) _exit(reset_3d_timing_now());
     int st = -1;
     if (p > 0) waitpid(p, &st, 0);
     tgc_log('I', "ui", "stale 3D timing reset: %s",
             p > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0 ? "ok" : "failed");
+}
+
+/* Fork a small detached guard before any UI threads exist. It blocks on a pipe whose write
+ * end the UI holds (O_CLOEXEC, so sticktime_sim does not inherit it); when the UI exits or
+ * dies - including SIGKILL, a crash or a tgd stop that never reaches tg_ui_close - the pipe
+ * closes, and the guard puts VOP0 back on 2D timing if it was left on 1901. On a clean close
+ * tg_ui_close restores the timing first, so the guard only sees 2D and exits. */
+void tg_ui_install_timing_guard(void) {
+    if (g_timing_guard_w >= 0) return;
+    int p[2];
+    if (pipe2(p, O_CLOEXEC) != 0) {
+        tgc_log('W', "ui", "timing guard: pipe failed: %s", strerror(errno));
+        return;
+    }
+    pid_t pid = fork();
+    if (pid < 0) {
+        close(p[0]);
+        close(p[1]);
+        tgc_log('W', "ui", "timing guard: fork failed: %s", strerror(errno));
+        return;
+    }
+    if (pid == 0) {
+        setsid();
+        close(p[1]);
+        for (int fd = 3; fd < 64; fd++)
+            if (fd != p[0]) close(fd);
+        char c;
+        while (read(p[0], &c, 1) < 0 && errno == EINTR) {}
+        close(p[0]);
+        if (!vop0_is_3d_timing()) _exit(0);
+        _exit(reset_3d_timing_now());
+    }
+    close(p[0]);
+    g_timing_guard_w = p[1];
+    tgc_log('I', "ui", "timing guard active (pid %d)", (int)pid);
 }
 
 static void set_desc_geom(void *d, uint32_t w, uint32_t h, uint32_t stride) {
@@ -1318,6 +1359,7 @@ void tg_ui_stereo_disable(tg_ui *ui) {
 void tg_ui_stereo_close(tg_ui *ui) { tg_ui_stereo_disable(ui); }
 
 void tg_ui_reset_stale_3d(void) {}
+void tg_ui_install_timing_guard(void) {}
 
 static int stereo_dump_frame(tg_ui *ui, const uint8_t *e0, const uint8_t *e1) {
     const char *pat = getenv("TG_UI_STEREO_DUMP");
@@ -1549,6 +1591,9 @@ void tg_ui_close(tg_ui *ui) {
     popup_close(ui);
     lease_give(ui);              /* the GUI comes back on top first */
     screen_close(ui);
+#ifndef TG_HOST
+    if (g_timing_guard_w >= 0) { close(g_timing_guard_w); g_timing_guard_w = -1; }
+#endif
     ui_log(ui, 'I', "closed");
     ui_fonts_free(ui);
     free(ui->px);

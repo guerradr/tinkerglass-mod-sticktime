@@ -19,6 +19,15 @@
 #define ST_FRAME_FORMAT_RGB565  0u
 #define ST_FRAME_HDR_BYTES      40u
 
+/* Shared-memory transport (device): sticktime_ui allocates a RAM-backed anonymous file (memfd,
+ * or a tmpfs file as fallback), sizes it for the frame and maps it; the fd is passed to
+ * sticktime_sim as ST_FRAME_FD_NUM (dup2, no close-on-exec) and its number in this environment
+ * variable. The sim then maps that fd instead of creating a frame file in the run directory,
+ * so publishing frames does not write to flash. The file path is still used by host tests and
+ * by direct simulator runs (--video tg without this environment variable). */
+#define ST_FRAME_FD_ENV         "STICKTIME_FRAME_FD"
+#define ST_FRAME_FD_NUM         99
+
 /* file and directory names inside the mod's run dir */
 #define ST_RUN_ID               "guerradr_sticktime"
 #define ST_ELRS_RUN_ID          "guerradr_elrs_joy"

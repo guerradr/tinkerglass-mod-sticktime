@@ -1,6 +1,9 @@
-/* Video backend "tg": frame file for sticktime_ui. See video_tg.h. GPL-2.0-only.
- * The frame path comes from video_config_t.device (host_options_t.frame_path), else
- * $TG_RUN_ROOT/guerradr_sticktime/frame, else /data/tinkerglass/run/guerradr_sticktime/frame.
+/* Video backend "tg": frame buffer for sticktime_ui. See video_tg.h. GPL-2.0-only.
+ * If $STICKTIME_FRAME_FD is set (sticktime_ui on device), the frame lives in that pre-sized
+ * shared-memory fd (a memfd in RAM; no flash writes). Otherwise the frame file path comes from
+ * video_config_t.device (host_options_t.frame_path), else
+ * $TG_RUN_ROOT/guerradr_sticktime/frame, else /data/tinkerglass/run/guerradr_sticktime/frame
+ * (host tests and direct simulator runs).
  * Pacing is the same 60 Hz software clock as the "none" backend. */
 #include "video_tg.h"
 #include "frame_abi.h"
@@ -50,15 +53,29 @@ video_t *video_tg_open(const video_config_t *c, video_info_t *info, char *err, i
     free(t);
     return NULL;
   }
-  if (c && c->device && *c->device) {
-    snprintf(t->path, sizeof t->path, "%s", c->device);
-  } else {
-    const char *root = getenv("TG_RUN_ROOT");
-    if (!root || !*root) root = ".";
-    snprintf(t->path, sizeof t->path, "%s/" ST_RUN_ID "/" ST_FRAME_NAME, root);
-  }
   char e[160] = "";
-  t->shm = sim_shm_create(t->path, w, h, e, sizeof e);
+  int shm_fd = -1;
+  const char *fdenv = getenv(ST_FRAME_FD_ENV);
+  if (fdenv && *fdenv) {
+    char *end = NULL;
+    long fdv = strtol(fdenv, &end, 10);
+    if (!end || *end || fdv < 0 || fdv > 65535) {
+      if (err && errlen > 0) snprintf(err, (size_t)errlen, "tg: bad %s=%s", ST_FRAME_FD_ENV, fdenv);
+      free(t);
+      return NULL;
+    }
+    shm_fd = (int)fdv;
+    t->shm = sim_shm_create_fd((int)fdv, w, h, e, sizeof e);
+  } else {
+    if (c && c->device && *c->device) {
+      snprintf(t->path, sizeof t->path, "%s", c->device);
+    } else {
+      const char *root = getenv("TG_RUN_ROOT");
+      if (!root || !*root) root = ".";
+      snprintf(t->path, sizeof t->path, "%s/" ST_RUN_ID "/" ST_FRAME_NAME, root);
+    }
+    t->shm = sim_shm_create(t->path, w, h, e, sizeof e);
+  }
   if (!t->shm) {
     if (err && errlen > 0) snprintf(err, (size_t)errlen, "tg: %s", e);
     free(t);
@@ -72,7 +89,10 @@ video_t *video_tg_open(const video_config_t *c, video_info_t *info, char *err, i
   i->render_w = i->mode_w = i->view_w = w;
   i->render_h = i->mode_h = i->view_h = h;
   i->hz = 60.0;
-  snprintf(i->desc, sizeof i->desc, "frame file %.70s, %dx%d at 60 Hz", t->path, w, h);
+  if (shm_fd >= 0)
+    snprintf(i->desc, sizeof i->desc, "shared-memory frame buffer (RAM fd %d), %dx%d at 60 Hz", shm_fd, w, h);
+  else
+    snprintf(i->desc, sizeof i->desc, "frame file %.70s, %dx%d at 60 Hz", t->path, w, h);
   if (info) *info = t->base.info;
   return &t->base;
 }

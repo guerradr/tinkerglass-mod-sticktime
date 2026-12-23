@@ -30,8 +30,7 @@ def collect():
     return files
 
 
-def main():
-    files = collect()
+def render(files):
     h = hashlib.sha256()
     body = []
     for rel, full in files:
@@ -63,9 +62,22 @@ def main():
         'const char st_embed_tag[] = "%s";' % h.hexdigest(),
         "",
     ]
+    return "\n".join(out), h.hexdigest()
+
+
+def main():
+    files = collect()
+    text, tag = render(files)
+    if "--check" in os.sys.argv[1:]:
+        old = open(OUT, "r", encoding="utf-8").read() if os.path.exists(OUT) else ""
+        if old != text:
+            print("MISMATCH: %s does not match assets/sd and the fonts; run tools/embed_assets.py" % OUT)
+            raise SystemExit(1)
+        print("ok: %s matches assets/sd and the StickTime Pi fonts (%d files, tag %s)" % (OUT, len(files), tag))
+        return
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(out))
-    print("wrote %s: %d files, tag %s" % (OUT, len(files), h.hexdigest()[:16]))
+        f.write(text)
+    print("wrote %s: %d files, tag %s" % (OUT, len(files), tag[:16]))
 
 
 if __name__ == "__main__":

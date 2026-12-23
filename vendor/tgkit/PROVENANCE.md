@@ -11,6 +11,10 @@ Files copied here:
 The mod no longer uses `"use": ["ui"]` in `mod.json`; `sticktime_ui` compiles these copies
 instead, so the local changes below are part of the binary. Everything else (lease, keys,
 popups, drawing, state files, the `-DTG_HOST` test path) is the unmodified upstream code.
+Only `ui.c` and `ui_internal.h` differ from the pinned upstream commit; `draw.c`, `tg_ui.h`,
+`icons.h`, `tgc.c`, `tgc.h`, `tg_palette.h` and `tg_popup.h` are byte-identical copies, and
+`local-changes.patch` in this directory is the complete unified diff of the two changed files
+against that commit (`diff -u` with upstream `device/lib/ui/`).
 
 ## Local changes (in `ui.c` and `ui_internal.h`)
 1. **NEON `to_nv12()`** - the device BGRA -> NV12 conversion has an AArch64 NEON path
@@ -41,7 +45,14 @@ popups, drawing, state files, the `-DTG_HOST` test path) is the unmodified upstr
    VOP0's timing is restored (`2011`, verified via `/proc/display/timing`, falling back to
    `{0,0,0}`) and blending is re-enabled on VOP0 for 2D frames. At startup
    `tg_ui_reset_stale_3d()` forks a child that resets VOP0 to 2D timing if a SIGKILLed stereo
-   session left `/proc/display/timing` on 1901. `tg_ui_present_stereo_canvas()` sends the
+   session left `/proc/display/timing` on 1901. In addition, `tg_ui_install_timing_guard()`
+   (called once from `src/ui_main.c` before `tg_ui_open`, while the process is single-threaded)
+   forks a detached guard process that holds the read end of an `O_CLOEXEC` pipe whose write
+   end the UI keeps: if `sticktime_ui` dies without restoring the timing (SIGKILL, crash, tgd
+   stop), the pipe closes and the guard restores VOP0 to 2D timing 2011 (fallback `{0,0,0}`)
+   through the HAL; `tg_ui_close()` restores the timing first and then closes the write end, so
+   the guard sees 2D and exits. The host build stubs the guard.
+   `tg_ui_present_stereo_canvas()` sends the
    1920x1080 canvas (FAILSAFE / WAITING FOR RC STREAM banners, "Starting...", simulator-stopped
    message) to both VOPs identically (zero disparity). Letting `tg_ui_stereo_enable` fail
    (no HAL timing symbol, allocation/acquire/timing error) leaves the app in 2D (logged once).

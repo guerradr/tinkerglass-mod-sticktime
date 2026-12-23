@@ -4,7 +4,7 @@
   "sdk": "^1.6.0",
   "id": "guerradr_sticktime",
   "name": "StickTime",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "summary": "StickTime FPV simulator, flown with an ELRS radio through ELRS Joy.",
   "description": "Runs the StickTime FPV simulator (the StickTime Pi C host with the StickTime Lua game v1.11.0 plus a small stereo patch) full screen on the Goggles 3. It reads only the 84-byte RC snapshot stream of the ELRS Joy mod (run/guerradr_elrs_joy/stream.sock); turn ELRS Joy on first and close ELRS Sticks. The sticks fly the quad, the goggle joystick opens and navigates the menus, and the screen shows FAILSAFE when the RC link drops. Settings: stereo 3D (two-plane SBS, timing 1901, auto 960x540 mono / 1280x720 per stereo eye), render_res (auto / 640x360 / 960x540 / 1280x720 / 1920x1080) and input_source (dji_rc is a stub). The game's Show FPS setting drives a real presented-FPS counter at the bottom centre. Beta: tested on the Goggles 3 (firmware 01.00.1600, Tinkerglass 0.5.0 / SDK 1.6.0) with a real ELRS TX on the goggles hotspot.",
   "authors": [{ "name": "adigu", "github": "https://github.com/guerradr" }],
@@ -21,7 +21,7 @@
   "capabilities": [
     "full-screen StickTime FPV simulator app",
     "reads the ELRS Joy stream socket (84-byte ELRJ records, ABI v1)",
-    "writes a frame file and a key socket in its run dir",
+    "a RAM-backed shared-memory frame buffer (memfd) and a key socket in its run dir",
     "optional two-plane stereoscopic 3D (auto: 960x540 mono, 1280x720 per stereo eye)",
     "render resolution setting"
   ],
@@ -88,7 +88,10 @@
           "-DLUA_FLOORN2I=1",
           "-DLUA_COMPAT_5_2",
           "-DLUA_USE_POSIX",
-          "-DSTP_VERSION=\"sticktime-gt-0.2.0\""
+          "-ffunction-sections",
+          "-fdata-sections",
+          "-Wl,--gc-sections",
+          "-DSTP_VERSION=\"sticktime-gt-0.2.1\""
         ],
         "libs": ["m"]
       },

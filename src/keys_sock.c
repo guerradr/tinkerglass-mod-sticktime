@@ -62,7 +62,8 @@ keys_sock_t *keys_sock_open(const char *path, char *err, int errlen) {
     free(k);
     return NULL;
   }
-  chmod(k->path, 0666);
+  /* only the UI (same uid) may inject keys: not world-writable */
+  chmod(k->path, 0600);
   k->lfd = fd;
   return k;
 }

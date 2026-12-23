@@ -144,6 +144,23 @@ wait "$RP" || true
 grep -q 'sent 0 records' "$OUT/replay2b.log" || { cat "$OUT/replay2b.log" >&2; fail "dji_rc stub connected to the ELRS stream"; }
 pass "input selector: dji_rc stub stays neutral (NO_RC) and never opens the ELRS stream"
 
+echo "== 2c. shared-memory frame fd transport (STICKTIME_FRAME_FD): no frame file in the run dir =="
+RUN="$TF/t2c"
+mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime"
+export TG_RUN_ROOT="$RUN"
+SHM="$RUN/shmframe"
+: > "$SHM"
+( exec 9<>"$SHM"; STICKTIME_FRAME_FD=9 "$SIM" --base "$RUN/guerradr_sticktime" --video tg --size 640x360 --frames 30 --input dji_rc > "$OUT/sim2c.log" 2>&1 ) || {
+    cat "$OUT/sim2c.log" >&2; fail "sim with frame fd exited non-zero"; }
+grep -q 'shared-memory frame buffer (RAM fd 9), 640x360' "$OUT/sim2c.log" || {
+    cat "$OUT/sim2c.log" >&2; fail "sim did not use the shared-memory frame fd"; }
+[ ! -e "$RUN/guerradr_sticktime/frame" ] || fail "sim created a frame file despite STICKTIME_FRAME_FD"
+"$FREAD" "$SHM" > "$OUT/frame2c.txt" 2>&1 || { cat "$OUT/frame2c.txt" >&2; fail "frame_read on the shm frame"; }
+cat "$OUT/frame2c.txt"
+grep -q 'frame: 640x360' "$OUT/frame2c.txt" || fail "unexpected frame size in the shm frame"
+grep -q 'flags=0x4' "$OUT/frame2c.txt" || fail "shm frame flags not NO_RC"
+pass "frame fd transport: sim maps the inherited RAM buffer and creates no frame file"
+
 echo "== 3. sticktime_ui (host, TG_HOST) with sticktime_sim and the ELRS stream =="
 RUN="$TF/t3"
 mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime" "$OUT/ui"
@@ -201,6 +218,8 @@ pass "headless scenario: game boots to the menu and draws"
 echo "== 4a. RGB565 -> NV12 converters (mono + stereo eye) =="
 "$NV12T" || fail "nv12_test"
 pass "RGB565 -> NV12 converters: nearest-neighbour mono and stereo eyes"
+"$PYTHON" "$MOD/tools/embed_assets.py" --check > "$OUT/embed_check.log" 2>&1 || { cat "$OUT/embed_check.log" >&2; fail "embed_assets --check"; }
+pass "embedded assets: src/assets_embed.c matches assets/sd and the fonts"
 
 echo "== 4b. resolution ladder (640x360, 960x540, 1280x720) =="
 for res in 640x360 960x540 1280x720; do

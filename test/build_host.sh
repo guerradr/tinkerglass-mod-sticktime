@@ -12,7 +12,7 @@ mkdir -p "$OUT"
 
 V="$MOD/vendor/sticktime-pi/host"
 CFLAGS="-std=gnu11 -O2 -g -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -Wno-format
-  -DSTP_VERSION=\"sticktime-gt-0.2.0\"
+  -DSTP_VERSION=\"sticktime-gt-0.2.1\"
   -DLUA_32BITS -DLUA_FLOORN2I=1 -DLUA_COMPAT_5_2 -DLUA_USE_POSIX
   -I$V/third_party/lua -I$V/third_party -I$V/src -I$MOD/src"
 # shellcheck disable=SC2086

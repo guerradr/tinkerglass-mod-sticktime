@@ -16,7 +16,8 @@ header/license file:
   toolkit, AGPL-3.0-or-later). License text: `LICENSE`.
 
 `sticktime_sim` links no Tinkerglass SDK code; `sticktime_ui` links the AGPL toolkit. The two
-are separate programs that talk over a frame file and a key socket in the mod's run directory
+are separate programs that talk over a RAM-backed shared-memory frame buffer (a frame file
+fallback in host tests) and a 0600 key socket in the mod's run directory
 (`src/frame_abi.h`).
 
 Third-party components inside the vendored parts keep their own licenses; see
