@@ -1,16 +1,40 @@
 # StickTime for the DJI Goggles 3 (Tinkergarten mod `guerradr_sticktime`)
 
-![StickTime on the Goggles 3](images/sticktime-bando.png)
+<p align="center">
+  <img src="images/sticktime-logo.webp" alt="StickTime — FPV simulator for DJI Goggles 3" width="420">
+</p>
 
-StickTime, the 3D FPV simulator, running full screen on the Goggles 3, flown with your own
-ExpressLRS radio through the **ELRS Joy** mod's RC stream. It is the
-[StickTime Pi](https://github.com/juricabi/sticktime-pi) C host (EdgeTX Lua API, RGB565
-renderer, Lua 5.3) with the [StickTime](https://github.com/juricabi/sticktime) v1.11.0 Lua
-game (plus a small local stereo patch, see `vendor/PROVENANCE.md`), wired into Tinkergarten's
-full-screen app lifecycle.
+**StickTime** is the 3D FPV simulator **created and designed by
+[juricabi](https://github.com/juricabi)** — running full screen on the DJI Goggles 3, flown
+with your own ExpressLRS radio through the **ELRS Joy** mod's RC stream.
+
+This mod packages juricabi's [StickTime Pi](https://github.com/juricabi/sticktime-pi) C host
+(EdgeTX Lua API, RGB565 renderer, Lua 5.3) and the
+[StickTime](https://github.com/juricabi/sticktime) v1.11.0 Lua game (plus a small local stereo
+patch, see `vendor/PROVENANCE.md`) and wires it into Tinkergarten's full-screen app lifecycle.
+All credit for StickTime's design, game and simulation belongs to juricabi — see
+[Credits](#credits).
 
 > **Safety:** your radio keeps transmitting your sticks while the simulator runs. Unplug the
 > quad's battery or switch the RF module off (or take the props off) before flying the sim.
+
+## Screenshots
+
+![StickTime on the DJI Goggles 3 — race start](images/sticktime-gameplay-1.png)
+
+<p align="center">
+  <img src="images/sticktime-gameplay-2.png" alt="StickTime gameplay — gate ahead" width="49%">
+  <img src="images/sticktime-menu.png" alt="StickTime menu" width="49%">
+</p>
+
+### In-goggles gameplay at 60 fps
+
+<p align="center">
+  <img src="images/sticktime-gameplay.gif" alt="In-goggles StickTime gameplay captured from the 60 fps render" width="640">
+</p>
+
+A short capture from the goggles' mono standard (960×540 game render, presented at ~59–60 fps
+on the Goggles 3; the GIF is a 30 fps preview of the 60 fps recording).
 
 ## Requirements
 
@@ -100,7 +124,7 @@ vendor/tgkit/        pinned Tinkergarten UI toolkit (AGPL-3.0-or-later) with loc
                      overlay box on the NV12 planes (see vendor/tgkit/PROVENANCE.md)
 assets/sd/SCRIPTS/TOOLS/  StickTime.lua (v1.11.0 + stereo patch + game FPS draw removed) + StickTimeTracks/ + StickTimeGhosts/
 test/                host tests (build_host.sh, sim_host_test.sh, nv12_test.c, scenarios, tools)
-images/              screenshot(s) for the marketplace card
+images/              logo, screenshots and the 60 fps gameplay GIF for the README / marketplace
 ```
 
 ### How the two programs talk
@@ -225,6 +249,20 @@ The UI spawns the sim at the configured `render_res` (`auto` default: 960x540 mo
 UI logs `config: stereo=... eye_sep=... render_res=... input=...` at start and on changes, and
 `ui: N frames (X fps), sim .. Hz; blit .. ms, present .. ms` every 2 s to the Tinkerglass log.
 Device measurements are recorded in `STATUS.md`.
+
+## Credits
+
+- **[juricabi](https://github.com/juricabi)** — creator and designer of StickTime. All credit
+  for StickTime itself — the original [StickTime](https://github.com/juricabi/sticktime) Lua
+  game and the [StickTime Pi](https://github.com/juricabi/sticktime-pi) C host with its EdgeTX
+  Lua API, RGB565 renderer and software 3D engine — goes to him. This repository only ports
+  and packages his work for the DJI Goggles 3 on Tinkerglass.
+- **Tinkerglass** ([tinkerglass-org/tinkerglass](https://github.com/tinkerglass-org/tinkerglass))
+  — mod platform, SDK, UI toolkit, mod builder and release infrastructure.
+- **adigu** — Goggles 3 port and mod packaging, ELRS Joy integration, direct RGB565 -> NV12
+  presenter, stereo 3D patch/two-plane presenter, config and resolution ladder, FPS counter.
+- **Lua 5.3**, **stb_truetype**, **stb_image_write**, **Roboto** (SIL OFL) and the other
+  upstream projects whose licenses are listed in `THIRD-PARTY-NOTICES` and `vendor/`.
 
 ## Provenance, licenses, trust
 
