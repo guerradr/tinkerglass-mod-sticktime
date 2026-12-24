@@ -33,6 +33,7 @@
 #endif
 
 #include "frame_abi.h"
+#include "mcu_temp.h"
 #include "tg_config.h"
 #include "tg_ui.h"
 #include "tgc.h"
@@ -67,6 +68,22 @@ static int game_show_fps(const char *run_dir) {
 
 #define OUT_W TG_UI_W
 #define OUT_H TG_UI_H
+
+/* Battery pack MCU temperature: best-effort read of the newest DUSS7F line in the goggles'
+ * blackbox system log (same source as flightdeck), polled every 5 s; appended to the 2 s
+ * stats log as "; tmp NN.N C" (or "tmp n/a"). No screen overlay. */
+#ifndef TG_HOST
+#define MCU_TEMP_PATH "/blackbox/system/system.log"
+#define MCU_TEMP_POLL_MS 5000
+static int mcu_temp_c10 = ST_MCU_TEMP_UNSET;
+static int64_t mcu_temp_at = -100000;
+static void mcu_temp_update(int64_t now_ms) {
+    if (now_ms - mcu_temp_at < MCU_TEMP_POLL_MS) return;
+    mcu_temp_at = now_ms;
+    int c10 = 0;
+    mcu_temp_c10 = st_mcu_temp_read(MCU_TEMP_PATH, &c10) ? c10 : ST_MCU_TEMP_UNSET;
+}
+#endif
 
 typedef struct {
     int fd;
@@ -224,34 +241,41 @@ static const uint16_t *frame_pixels(const frame_view_t *f) {
     return (const uint16_t *)(f->map + ST_FRAME_HDR_BYTES);
 }
 
-/* RGB565 -> the 1920x1080 BGRA canvas (overlay banner states and host dumps). */
+/* RGB565 -> the 1920x1080 BGRA canvas (overlay banner states and host dumps).
+ * A stereo SBS frame has both eyes side by side; the canvas is one eye (the stereo overlay
+ * path sends the canvas to both VOPs), so blit only the left eye. Blitting the whole SBS
+ * width squeezed both eyes into one picture on the screen. */
 static void frame_blit_canvas(const frame_view_t *f, uint32_t *px) {
     const uint16_t *src = frame_pixels(f);
-    const int w = f->w;
-    if (f->sx > 0 && f->sy > 0) {
+    const st_frame_hdr *hd = (const st_frame_hdr *)f->map;
+    const int stride = f->w;                    /* source row stride (full frame width) */
+    int sw = f->w;                              /* source width of the blitted view */
+    if ((hd->flags & ST_FRAME_FLAG_STEREO_SBS) && sw >= 2) sw /= 2;
+    int sx = (sw > 0 && OUT_W % sw == 0) ? OUT_W / sw : 0;
+    int sy = (f->h > 0 && OUT_H % f->h == 0) ? OUT_H / f->h : 0;
+    if (sx > 0 && sy > 0) {
         /* exact integer upscale (e.g. 640x360 -> 1920x1080 at 3x3): one LUT lookup per source
          * pixel, the horizontal copies written together and the extra rows memcpy'd */
-        const int sx = f->sx, sy = f->sy;
         for (int y = 0; y < f->h; y++) {
-            const uint16_t *srow = src + (size_t)y * w;
+            const uint16_t *srow = src + (size_t)y * stride;
             uint32_t *d0 = px + (size_t)(y * sy) * OUT_W;
             if (sx == 1) {
                 for (int x = 0; x < OUT_W; x++) d0[x] = g_lut[srow[x]];
             } else if (sx == 2) {
-                for (int x = 0; x < w; x++) {
+                for (int x = 0; x < sw; x++) {
                     uint32_t v = g_lut[srow[x]];
                     uint64_t pair = (uint64_t)v | ((uint64_t)v << 32);
                     memcpy(d0 + 2 * x, &pair, 8);
                 }
             } else if (sx == 3) {
-                for (int x = 0; x < w; x++) {
+                for (int x = 0; x < sw; x++) {
                     uint32_t v = g_lut[srow[x]];
                     d0[3 * x] = v;
                     d0[3 * x + 1] = v;
                     d0[3 * x + 2] = v;
                 }
             } else {
-                for (int x = 0; x < w; x++) {
+                for (int x = 0; x < sw; x++) {
                     uint32_t v = g_lut[srow[x]];
                     uint32_t *d = d0 + x * sx;
                     for (int k = 0; k < sx; k++) d[k] = v;
@@ -261,10 +285,16 @@ static void frame_blit_canvas(const frame_view_t *f, uint32_t *px) {
                 memcpy(px + (size_t)(y * sy + r) * OUT_W, d0, (size_t)OUT_W * 4);
         }
     } else {
+        uint16_t *xl = f->xlut;
+        static uint16_t eye_xlut[OUT_W];
+        if (sw != f->w) {
+            for (int i = 0; i < OUT_W; i++) eye_xlut[i] = (uint16_t)((uint64_t)i * sw / OUT_W);
+            xl = eye_xlut;
+        }
         for (int y = 0; y < OUT_H; y++) {
-            const uint16_t *srow = src + (size_t)f->ylut[y] * w;
+            const uint16_t *srow = src + (size_t)f->ylut[y] * stride;
             uint32_t *drow = px + (size_t)y * OUT_W;
-            for (int x = 0; x < OUT_W; x++) drow[x] = g_lut[srow[f->xlut[x]]];
+            for (int x = 0; x < OUT_W; x++) drow[x] = g_lut[srow[xl[x]]];
         }
     }
 }
@@ -641,10 +671,24 @@ int main(int argc, char **argv) {
     stats:;
         if (now_ms - stat_at >= 2000) {
             double sec = (double)(now_ms - stat_at) / 1000.0;
-            tgc_log('I', "sticktime", "ui: %d frames (%.1f fps), sim %.1f Hz; blit %.1f ms, present %.1f ms",
+#ifndef TG_HOST
+            mcu_temp_update(now_ms);
+#endif
+            char tmp_s[24];
+#ifdef TG_HOST
+            snprintf(tmp_s, sizeof tmp_s, "n/a");
+#else
+            if (mcu_temp_c10 != ST_MCU_TEMP_UNSET) {
+                int v = mcu_temp_c10, av = v < 0 ? -v : v;
+                snprintf(tmp_s, sizeof tmp_s, "%s%d.%d C", v < 0 ? "-" : "", av / 10, av % 10);
+            } else {
+                snprintf(tmp_s, sizeof tmp_s, "n/a");
+            }
+#endif
+            tgc_log('I', "sticktime", "ui: %d frames (%.1f fps), sim %.1f Hz; blit %.1f ms, present %.1f ms; tmp %s",
                     stat_presented, stat_presented / sec, stat_new / sec,
                     stat_presented ? blit_us / 1000.0 / stat_presented : 0.0,
-                    stat_presented ? present_us / 1000.0 / stat_presented : 0.0);
+                    stat_presented ? present_us / 1000.0 / stat_presented : 0.0, tmp_s);
             stat_at = now_ms;
             blit_us = present_us = 0;
             stat_presented = stat_new = 0;

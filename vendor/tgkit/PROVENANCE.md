@@ -50,7 +50,8 @@ against that commit (`diff -u` with upstream `device/lib/ui/`).
    forks a detached guard process that holds the read end of an `O_CLOEXEC` pipe whose write
    end the UI keeps: if `sticktime_ui` dies without restoring the timing (SIGKILL, crash, tgd
    stop), the pipe closes and the guard restores VOP0 to 2D timing 2011 (fallback `{0,0,0}`)
-   through the HAL; `tg_ui_close()` restores the timing first and then closes the write end, so
+   through the HAL and logs `timing guard: parent gone, restored 2D timing (2011)`;
+   `tg_ui_close()` restores the timing first and then closes the write end, so
    the guard sees 2D and exits. The host build stubs the guard.
    `tg_ui_present_stereo_canvas()` sends the
    1920x1080 canvas (FAILSAFE / WAITING FOR RC STREAM banners, "Starting...", simulator-stopped

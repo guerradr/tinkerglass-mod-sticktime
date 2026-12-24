@@ -349,7 +349,7 @@
      void *ai = dlsym(h, "duss_hal_attach_ion_mem"), *di = dlsym(h, "duss_hal_detach_ion_mem");
      void *ad = dlsym(h, "duss_hal_attach_disp"), *dd = dlsym(h, "duss_hal_detach_disp");
      if (!ai || !di || !ad || !dd) return -1;
-@@ -470,8 +763,312 @@
+@@ -470,8 +763,315 @@
      tg_ui *ui = user;
      pthread_mutex_lock(&ui->mu);
      for (int i = 0; i < UI_FRAMES; i++) if (ui->desc[i] == fb) ui->busy[i] = 0;
@@ -429,7 +429,10 @@
 +        while (read(p[0], &c, 1) < 0 && errno == EINTR) {}
 +        close(p[0]);
 +        if (!vop0_is_3d_timing()) _exit(0);
-+        _exit(reset_3d_timing_now());
++        int rc = reset_3d_timing_now();
++        if (rc == 0) tgc_log('I', "ui", "timing guard: parent gone, restored 2D timing (2011)");
++        else tgc_log('W', "ui", "timing guard: restore failed (%d)", rc);
++        _exit(rc);
 +    }
 +    close(p[0]);
 +    g_timing_guard_w = p[1];
@@ -662,7 +665,7 @@
  }
  
  static int screen_open(tg_ui *ui) {
-@@ -522,6 +1119,7 @@
+@@ -522,6 +1122,7 @@
  }
  
  static void screen_close(tg_ui *ui) {
@@ -670,7 +673,7 @@
      if (ui->disp) {
          H.release_plane(ui->disp, ui->plane);
          /* no duss_hal_display_close: it dereferences NULL inside the HAL when the
-@@ -551,6 +1149,31 @@
+@@ -551,6 +1152,31 @@
      }
      if (slot < 0) { ui_log(ui, 'W', "no free frame"); return -1; }
      memcpy(ui->va[slot], ui->nv12, FRAME_BYTES);
@@ -702,7 +705,7 @@
      if (H.push_frame(ui->disp, ui->plane, ui->desc[slot]) != 0) {
          pthread_mutex_lock(&ui->mu);
          ui->busy[slot] = 0;
-@@ -710,6 +1333,79 @@
+@@ -710,6 +1336,79 @@
      return 0;
  }
  
@@ -782,7 +785,7 @@
  /* TIMEOUT in $TG_UI_KEYS is a wait that ran out: TG_UI_NONE when the app waits with a timeout,
   * skipped when it waits forever (such a wait never runs out). */
  static int key_next(tg_ui *ui, int timeout_ms) {
-@@ -801,6 +1497,8 @@
+@@ -801,6 +1500,8 @@
      ui->pop_x = x; ui->pop_y = y; ui->pop_w = w; ui->pop_h = h;
      snprintf(ui->app, sizeof ui->app, "%s", app ? app : "ui");
      ui->lease_fd = ui->key_fd[0] = ui->key_fd[1] = ui->popup_fd = ui->popup_lock = ui->sound_fd = -1;
@@ -791,7 +794,7 @@
      pthread_mutex_init(&ui->mu, NULL);
      ui->opened_ms = tgc_mono_ms();
      signal(SIGTERM, on_stop);
-@@ -893,6 +1591,9 @@
+@@ -893,6 +1594,9 @@
      popup_close(ui);
      lease_give(ui);              /* the GUI comes back on top first */
      screen_close(ui);

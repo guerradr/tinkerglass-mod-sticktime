@@ -1,0 +1,667 @@
+# Local changes of vendor/sticktime-pi vs upstream juricabi/sticktime-pi commit
+# b78dd72bd3b59fbada63911388adf34db9209b3d (paths relative to vendor/sticktime-pi; Lua 5.3.6 under
+# host/third_party/lua is from the upstream sticktime-pi repo unchanged except as noted
+# in vendor/PROVENANCE.md). Everything else under host/ that also exists upstream is
+# byte-identical. Upstream files intentionally not vendored are listed in PROVENANCE.md.
+--- a/host/src/etx.c
++++ b/host/src/etx.c
+@@ -1246,6 +1246,14 @@
+     lua_pushboolean(L, 1);
+     lua_setglobal(L, "STICKTIME_AV");
+   }
++  /* sticktime mod local change: stereo globals before the game chunk loads (its layout and
++   * draw wrappers are set up at load time) */
++  if (e->cfg.stereo_ipd > 0) {
++    lua_pushboolean(L, 1);
++    lua_setglobal(L, "STICKTIME_STEREO");
++    push_num(L, e->cfg.stereo_ipd);
++    lua_setglobal(L, "STICKTIME_IPD");
++  }
+ 
+   luaL_newlib(L, LCD_FUNCS);
+   lua_setglobal(L, "lcd");
+--- a/host/src/etx.h
++++ b/host/src/etx.h
+@@ -43,6 +43,8 @@
+   const char *script;        /* SD path of the tool, e.g. "/SCRIPTS/TOOLS/StickTime.lua" */
+   bool test_hooks;           /* define the global STICKTIME_TEST = {} before the script loads */
+   double lat;                /* STICKTIME_LAT in seconds; < 0 leaves it undefined */
++  double stereo_ipd;         /* > 0: STICKTIME_STEREO = true and STICKTIME_IPD = stereo_ipd (metres)
++                              * before the script loads (sticktime mod stereo patch); 0 = mono */
+   bool av;                   /* STICKTIME_AV = true before the script loads: the picture goes to analog
+                               * video (the color game outlines its HUD text, Colors Auto = Summer) */
+   int stick_mode;            /* getStickMode(): 1..4 */
+--- a/host/src/host.c
++++ b/host/src/host.c
+@@ -1,10 +1,8 @@
+ /* The host: one frame of StickTime Pi. See host.h. */
+ #include "host.h"
+-#include "audio.h"
+-#include "audio_internal.h"
++#include "input_tg.h"
++#include "keys_sock.h"
+ #include "sys.h"
+-#include "vtx.h"
+-#include "web.h"
+ 
+ #include <limits.h>
+ #include <math.h>
+@@ -27,13 +25,7 @@
+ static double clampd(double v, double lo, double hi) { return v < lo ? lo : v > hi ? hi : v; }
+ 
+ /* ------------------------------------------------------------------ settings -> configs */
+-void host_audio_offline(host_t *h, double dt_ms) {
+-  if (!h->audio || !h->audio_offline) return;
+-  h->audio_frac += dt_ms * 48.0;
+-  int n = (int)h->audio_frac;
+-  h->audio_frac -= n;
+-  if (n > 0) audio_render_offline(h->audio, n);
+-}
++void host_audio_offline(host_t *h, double dt_ms) { (void)h; (void)dt_ms; }
+ 
+ static void read_mix(host_t *h) {
+   mix_config_t *m = &h->mix;
+@@ -45,28 +37,6 @@
+   m->pause_ch = settings_get_int(h->set, "pause_channel", 5, 0, 16);
+   nav_default_config(&h->navc);
+   h->navc.enabled = settings_get_bool(h->set, "stick_menus", true);
+-  if (h->evdev) evdev_set_stick_mode(h->evdev, settings_get_int(h->set, "stick_mode", 2, 1, 4));
+-}
+-
+-static void read_audio_levels(host_t *h) {
+-  if (!h->audio) return;
+-  audio_levels_t lv;
+-  lv.sound = settings_get_bool(h->set, "sound", true);
+-  lv.volume = settings_get_int(h->set, "volume", 70, 0, 100);
+-  lv.music = settings_get_bool(h->set, "music", false);
+-  lv.music_volume = settings_get_int(h->set, "music_volume", 60, 0, 100);
+-  lv.music_source = strcmp(settings_get(h->set, "music_source"), "songs") == 0 ? AUDIO_MUSIC_SONGS : AUDIO_MUSIC_GENERATED;
+-  lv.mono = settings_get_bool(h->set, "audio_mono", false);
+-  audio_set_levels(h->audio, &lv);
+-}
+-
+-static void read_wifi_config(host_t *h, wifi_config_t *wc) {
+-  memset(wc, 0, sizeof *wc);
+-  wc->port = 11000;
+-  wc->http_port = 80;
+-  plat_strlcpy(wc->module_ip, settings_get(h->set, "wifi_module_ip"), sizeof wc->module_ip);
+-  wc->interval_us = settings_get_int(h->set, "wifi_interval_us", WIFI_INTERVAL_DEFAULT, WIFI_INTERVAL_MIN, WIFI_INTERVAL_MAX);
+-  wc->channels = settings_get_int(h->set, "wifi_channels", WIFI_CHANNELS_DEFAULT, WIFI_MIN_CH, WIFI_MAX_CH);
+ }
+ 
+ /* STICKTIME_LAT: "0" = off (the emulator's PC mode), a number = seconds, "auto" = measured
+@@ -130,8 +100,8 @@
+   y += th + mg / 2;
+   if (missing) {
+     y = text_wrapped(h, mg, y, W - 2 * mg,
+-                     "Copy StickTime.lua into sticktime/sd/SCRIPTS/TOOLS/ on the SD card, or install it from the "
+-                     "web page (Updates), then press ENTER.", RGBF_WHITE, 6);
++                     "The bundled StickTime game files are missing from the run folder. Close StickTime and open it again to restore them.",
++                     RGBF_WHITE, 6);
+   } else {
+     y = text_wrapped(h, mg, y, W - 2 * mg, err, 0x300u | rgbf(255, 200, 120), (H - y) / 24 > 3 ? (H - y) / 24 - 3 : 3);
+   }
+@@ -141,26 +111,6 @@
+   if (h->err_retry_us && left >= 0) snprintf(buf, sizeof buf, "ENTER or roll right: restart (again by itself in %d s)", (int)left + 1);
+   else snprintf(buf, sizeof buf, "ENTER or roll right: restart");
+   y = text_wrapped(h, mg, y, W - 2 * mg, buf, RGBF_WHITE, 2);
+-  if (h->ip[0]) {
+-    snprintf(buf, sizeof buf, "Web page: http://%s", h->ip);
+-    text_wrapped(h, mg, y, W - 2 * mg, buf, rgbf(140, 200, 255), 2);
+-  }
+-}
+-
+-/* the web address at the bottom of the main menu (show_ip) */
+-static void draw_ip_overlay(host_t *h) {
+-  lcd_t *l = &h->lcd;
+-  char buf[160];
+-  bool hotspot = !strncmp(h->ip, "10.42.0.", 8);
+-  if (hotspot)
+-    snprintf(buf, sizeof buf, "WiFi %s  -  http://%s", settings_get(h->set, "hotspot_ssid"), h->ip);
+-  else
+-    snprintf(buf, sizeof buf, "http://%s  -  http://%s.local", h->ip, settings_get(h->set, "hostname"));
+-  int tw, th;
+-  lcd_size_text(l, buf, (int)strlen(buf), 0x300u, &tw, &th);   /* SMLSIZE */
+-  int y = l->h - th - 2;
+-  lcd_fill_rect(l, 0, y - 1, l->w, th + 3, 0, 7);
+-  text(h, l->w / 2, y, buf, 0x300u | LCDF_CENTER | RGBF_WHITE);
+ }
+ 
+ /* ------------------------------------------------------------------ game (re)loading */
+@@ -194,8 +144,10 @@
+   if (h->frame_dt_us > 0) etx_set_global_number(h->etx, "STICKTIME_DT", (double)h->frame_dt_us / 1000.0);
+ }
+ 
++/* STICKTIME_STEREO / STICKTIME_IPD (sticktime mod): the game's stereo patch reads them at load
++ * time (ecfg.stereo_ipd), see etx.h. */
++
+ int host_reload_game(host_t *h) {
+-  if (h->audio) audio_game_reset(h->audio);
+   nav_reset(&h->nav);
+   h->nav_pending = 0;
+   h->game_state = GS_UNKNOWN;
+@@ -203,6 +155,7 @@
+   plat_strlcpy(h->script, settings_get(h->set, "script"), sizeof h->script);
+   h->ecfg.script = h->script;
+   h->ecfg.stick_mode = settings_get_int(h->set, "stick_mode", 2, 1, 4);
++  h->ecfg.stereo_ipd = h->opt.ipd > 0 ? (double)h->opt.ipd : 0;
+   /* STICKTIME_AV: composite now (a recovered display may be another connector) */
+   const video_info_t *vi = video_get_info(h->video);
+   h->ecfg.av = h->av_override ? h->av_override > 0 : vi ? vi->composite : h->vinfo.composite;
+@@ -265,58 +218,20 @@
+   h->hs.run_sum += us / 1000.0;
+ }
+ 
+-/* the GPU helper: next to this program */
+-static void gpu_helper_path(char *buf, size_t n) {
+-  plat_strlcpy(buf, "sticktime-gpu", n);
+-#ifdef __linux__
+-  char exe[512];
+-  ssize_t r = readlink("/proc/self/exe", exe, sizeof exe - 1);
+-  if (r > 0) {
+-    exe[r] = 0;
+-    char *slash = strrchr(exe, '/');
+-    if (slash) {
+-      *slash = 0;
+-      snprintf(buf, n, "%s/sticktime-gpu", exe);
+-    }
+-  }
+-#endif
+-}
+-
+-static void gpu_off(host_t *h) {
+-  video_set_gpu(h->video, NULL);
+-  gpu_close(h->gpu);
+-  h->gpu = NULL;
+-  h->gpu_said = false;
+-}
+-
+-/* drawing = multi: the frame drawn (lcd_flush) and copied out on the pool (3 cores on a Pi 4); single: on
+- * the frame loop's core; gpu: by the GPU helper, on the pool until it is ready and if it fails. The threads
+- * start the first time they're asked for and stay. */
++/* drawing = multi: the frame drawn (lcd_flush) and copied out on the pool; single: on the frame
++ * loop's core. (The sticktime-pi port has no GPU helper and no software video backends.) */
+ static void apply_drawing(host_t *h) {
+   const char *mode = settings_get(h->set, "drawing");
+-  bool gpu = !strcmp(mode, "gpu"), multi = gpu || strcmp(mode, "single") != 0;
+-  if (!gpu) h->gpu_given_up = false;            /* asking for it again later starts it again */
++  bool multi = strcmp(mode, "single") != 0;
+   if (multi && !h->par && !(h->par = par_open(0))) app_log(h->app, "drawing: no threads to draw with: one core");
+   par_t *p = multi ? h->par : NULL;
+-  /* (only a KMS display can take frames from the GPU) */
+-  if (gpu && !h->gpu && !h->gpu_given_up && h->video && !strcmp(h->vinfo.backend, "drm")) {
+-    char path[600], err[256];
+-    gpu_helper_path(path, sizeof path);
+-    if (!(h->gpu = gpu_open(path, err, sizeof err))) {
+-      app_log(h->app, "drawing: no GPU (%s): multi-core", err);
+-      h->gpu_given_up = true;
+-    }
+-  }
+-  if (!gpu && h->gpu) gpu_off(h);
+-  if (lcd_set_mode(&h->lcd, p, h->gpu != NULL) != 0) {
++  if (lcd_set_mode(&h->lcd, p, false) != 0) {
+     app_log(h->app, "drawing: out of memory: one core");
+     p = NULL;
+-    if (h->gpu) gpu_off(h);
+   }
+   video_set_pool(h->video, p);
+-  video_set_gpu(h->video, h->gpu);
+   if (p != h->drawing_pool || !h->drawing_said) {
+-    app_log(h->app, "drawing: %d %s%s", par_threads(p), p ? "threads" : "thread", h->gpu ? ", the GPU when it is ready" : "");
++    app_log(h->app, "drawing: %d %s", par_threads(p), p ? "threads" : "thread");
+     h->drawing_pool = p;
+     h->drawing_said = true;
+   }
+@@ -327,6 +242,7 @@
+   video_config_t *v = &h->vcfg;
+   memset(v, 0, sizeof *v);
+   v->backend = h->opt.video_backend ? h->opt.video_backend : "auto";
++  v->device = h->opt.frame_path;
+   v->output = settings_get(h->set, "video");
+   v->tv = settings_get(h->set, "tv");
+   v->aspect = settings_get(h->set, "aspect");
+@@ -397,36 +313,14 @@
+   h->src[SLOT_KEYBOARD].ch[2] = -1024;
+   h->nsrc = INPUT_MAX_SOURCES;
+   if (!opt->no_inputs) {
+-    h->evdev = evdev_open(NULL);
+-    if (h->evdev) evdev_set_stick_mode(h->evdev, settings_get_int(h->set, "stick_mode", 2, 1, 4));
+-    wifi_config_t wc;
+-    read_wifi_config(h, &wc);
+-    h->wifi = wifi_open(app, &wc);
+-    /* (the web page's Release ends here too: every start listens) */
+-    if (h->wifi) wifi_start(h->wifi, plat_now_us());
+-  }
+-  /* VTX control: its own thread reads the settings and the VTX table (off unless vtx is set) */
+-  if (!opt->no_vtx) {
+-    vtx_options_t vo = { opt->vtx_transport };
+-    h->vtx = vtx_open(app, &vo);
+-    app->vtx = h->vtx;
+-  }
+-
+-  /* sound */
+-  if (!opt->no_audio) {
+-    audio_config_t ac;
+-    memset(&ac, 0, sizeof ac);
+-    ac.out = opt->audio_out ? opt->audio_out : settings_get(h->set, "audio_out");
+-    ac.video_hdmi = !strcmp(settings_get(h->set, "video"), "hdmi");
+-    ac.rate = 48000;
+-    char music[600];
+-    snprintf(music, sizeof music, "%s/music", app->paths.base);
+-    ac.music_dir = music;
+-    ac.seed = opt->audio_seed;
+-    h->audio = audio_open(&ac, err, sizeof err);
+-    if (err[0]) app_log(app, "audio: %s", err);
+-    h->audio_offline = h->audio && (!strncmp(ac.out, "wav:", 4) || !strcmp(ac.out, "null"));
+-    read_audio_levels(h);
++    h->src[SLOT_TG].kind = INSRC_WIFI;
++    h->src[SLOT_TG].nch = INPUT_CH;
++    h->src[SLOT_TG].present = false;
++    h->tg = rc_input_open(opt->input_source, opt->stream_path);
++    char kerr[160] = "";
++    h->keys = keys_sock_open(opt->keys_path, kerr, sizeof kerr);
++    if (h->keys) app_log(app, "keys: listening");
++    else app_log(app, "keys: %s", kerr);
+   }
+ 
+   /* the game */
+@@ -439,23 +333,10 @@
+   return 0;
+ }
+ 
+-void host_stop_wifi(host_t *h) {
+-  if (h->wifi) wifi_stop(h->wifi);
+-}
+-
+ void host_close(host_t *h) {
+-  /* the WiFi module's release (R14) goes out now (main.c: already), while the rest closes; wifi_close waits
+-   * for its answer */
+-  host_stop_wifi(h);
+   if (h->etx) { etx_flush_writes(h->etx); etx_free(h->etx); }
+-  if (h->audio) audio_close(h->audio);
+-  if (h->wifi) wifi_close(h->wifi);
+-  if (h->vtx) {
+-    h->app->vtx = NULL;                   /* (the web server has stopped: main.c) */
+-    vtx_close(h->vtx);
+-  }
+-  if (h->evdev) evdev_close(h->evdev);
+-  if (h->gpu) gpu_off(h);
++  if (h->tg) rc_input_close(h->tg);
++  if (h->keys) keys_sock_close(h->keys);
+   free(h->gpu_shot);
+   if (h->video) video_close(h->video);
+   lcd_free(&h->lcd);
+@@ -475,14 +356,7 @@
+   settings_free(h->set);
+   h->set = s;
+   read_mix(h);
+-  read_audio_levels(h);
+   apply_drawing(h);
+-  if (h->wifi) {
+-    wifi_config_t wc;
+-    read_wifi_config(h, &wc);
+-    wifi_configure(h->wifi, &wc, h->now_us);
+-  }
+-  vtx_reload(h->vtx);                     /* never blocks: the VTX thread re-reads the files */
+   apply_latency(h, h->lat_measured_s);
+   if (strcmp(old_script, settings_get(h->set, "script")) || old_mode != settings_get_int(h->set, "stick_mode", 2, 1, 4))
+     h->reload_at_us = h->now_us;
+@@ -509,39 +383,30 @@
+   return k;
+ }
+ 
++/* the ELRS Joy stream and the key bytes from sticktime_ui (frame_abi.h ST_KEY_*) */
+ static void poll_inputs(host_t *h, int64_t now) {
+-  bool flying = h->game_state == GS_FLY || h->game_state == GS_READY || h->game_state == GS_COUNT ||
+-                h->game_state == GS_CRASHED;
+-  if (h->evdev) {
+-    int keys[16];
+-    int n = evdev_poll(h->evdev, h->src, now, flying, keys, 16);
++  if (h->tg) rc_input_poll(h->tg, &h->src[SLOT_TG], now);
++  if (h->keys) {
++    char k[32];
++    int n = keys_sock_poll(h->keys, k, (int)sizeof k);
+     for (int i = 0; i < n; i++) {
+-      if (keys[i] == EVDEV_KEY_RELOAD) h->reload_at_us = now;
+-      else if (keys[i] == EVDEV_KEY_UP) host_queue_key(h, HOST_KEY_UP);
+-      else if (keys[i] == EVDEV_KEY_DOWN) host_queue_key(h, HOST_KEY_DOWN);
+-      else host_queue_key(h, keys[i]);
++      switch (k[i]) {
++        case 'U': host_queue_key(h, HOST_KEY_UP); break;
++        case 'D': host_queue_key(h, HOST_KEY_DOWN); break;
++        case 'L': host_queue_key(h, ETX_EVT_PREV); break;
++        case 'R': host_queue_key(h, ETX_EVT_NEXT); break;
++        case 'O': host_queue_key(h, ETX_EVT_ENTER); break;
++        case 'B': host_queue_key(h, ETX_EVT_EXIT); break;
++        case 'X': host_queue_key(h, ETX_EVT_EXIT_LONG); break;
++        default: break;
++      }
+     }
+   }
+-  if (h->wifi) wifi_poll(h->wifi, now, &h->src[SLOT_WIFI]);
+-}
+-
+-static void check_ip(host_t *h, int64_t now) {
+-  if (now - h->ip_checked_us < IP_CHECK_US) return;
+-  h->ip_checked_us = now;
+-  char ip[64], iface[32];
+-  sys_ip_address(ip, sizeof ip, iface, sizeof iface);
+-  if (strcmp(ip, h->ip)) {
+-    plat_strlcpy(h->ip, ip, sizeof h->ip);
+-    h->ip_since_us = now;
+-    if (ip[0]) app_log(h->app, "network: %s on %s", ip, iface);
+-  }
+-  const char *m = settings_get(h->set, "show_ip");
+-  h->show_ip = h->ip[0] && (!strcmp(m, "on") || (!strcmp(m, "auto") && now - h->ip_since_us < IP_SHOW_US));
+ }
+ 
+ void host_frame(host_t *h, int64_t now) {
+   h->now_us = now;
+-  /* commands and keys from the web thread */
++  /* commands and keys from the app (STICKTIME_TEST hooks, scenarios) */
+   int keys[APP_KEYQ], nk = 0;
+   uint32_t cmds = app_take(h->app, keys, &nk);
+   if (cmds & APP_CMD_QUIT) h->quit = true;
+@@ -549,15 +414,8 @@
+   if (cmds & APP_CMD_RELOAD_SETTINGS) host_apply_settings(h);
+   if (cmds & APP_CMD_RELOAD_GAME) h->reload_at_us = now;
+   if (cmds & APP_CMD_SCREENSHOT) h->want_shot = true;
+-  if (web_take_sd_dirty()) h->reload_at_us = now + RELOAD_DEBOUNCE_US;
+-  if (cmds & APP_CMD_MUSIC_NEXT && h->audio) audio_music_next(h->audio);
+-  if (cmds & APP_CMD_SONGS_CHANGED && h->audio) audio_songs_changed(h->audio);
+-  /* the web page's Release and Connect (never both: the last one posted wins); neither waits */
+-  if (cmds & APP_CMD_WIFI_RELEASE) wifi_release(h->wifi, now);
+-  if (cmds & APP_CMD_WIFI_CONNECT) wifi_connect(h->wifi, now);
+ 
+   if (!h->opt.no_inputs) poll_inputs(h, now);
+-  check_ip(h, now);
+ 
+   /* sticks */
+   mix_sticks(&h->mix, h->src, h->nsrc, h->cur_src, now, &h->sticks);
+@@ -646,19 +504,8 @@
+     if (st == GS_MENU && h->long_session) h->reload_at_us = now;
+   }
+ 
+-  /* sound: the motor synth follows STICKTIME_TEST.audio(); the game's beeps */
+-  if (h->audio) {
+-    double vals[16];
+-    int n = etx_test_call(h->etx, "audio", NULL, 0, vals, 16);
+-    double dt_ms = h->last_frame_us ? (now - h->last_frame_us) / 1000.0 : 16.7;
+-    if (n > 0) audio_game(h->audio, vals, n, clampd(dt_ms, 0, 100));
+-    etx_tone_t tones[8];
+-    int nt = etx_take_tones(h->etx, tones, 8);
+-    for (int i = 0; i < nt; i++) {
+-      if (tones[i].haptic) audio_haptic(h->audio, tones[i].len_ms);
+-      else audio_tone(h->audio, tones[i].freq, tones[i].len_ms, tones[i].pause_ms, tones[i].flags, tones[i].freq_incr);
+-    }
+-  } else {
++  /* sound: the sticktime-pi port has no audio; the game's beeps are discarded */
++  {
+     etx_tone_t tones[8];
+     etx_take_tones(h->etx, tones, 8);
+   }
+@@ -671,61 +518,12 @@
+     if (etx_test_call(h->etx, "get", NULL, 0, g, 20) >= 20 && g[19] > LONG_SESSION_TICKS) h->long_session = true;
+   }
+ 
+-  if (h->show_ip && h->game_state == GS_MENU) draw_ip_overlay(h);
+   draw_frame(h);
+   h->frames_drawn++;
+ }
+ 
+-/* drawing = gpu: the GPU draws the recorded frame into the display's buffers; 1 when it did */
+-static int present_gpu(host_t *h) {
+-  size_t n = (size_t)h->lcd.w * (size_t)h->lcd.h;
+-  if (h->want_shot && !h->gpu_shot) h->gpu_shot = malloc(n * sizeof(uint16_t));
+-  uint16_t *shot = h->want_shot ? h->gpu_shot : NULL;
+-  int nc;
+-  const rcmd_t *c = lcd_calls(&h->lcd, &nc);
+-  int64_t t0 = plat_now_us();
+-  h->present_start_us = t0;
+-  int r = video_present_gpu(h->video, c, nc, shot);
+-  if (r < 0) {
+-    app_log(h->app, "drawing: the GPU stopped (%s): multi-core", gpu_info(h->gpu));
+-    h->gpu_given_up = true;
+-    gpu_off(h);
+-    lcd_set_mode(&h->lcd, h->drawing_pool, false);
+-    return 0;
+-  }
+-  if (r == 0) return 0;
+-  if (!h->gpu_said) {
+-    app_log(h->app, "drawing: the GPU (%s)", gpu_info(h->gpu));
+-    h->gpu_said = true;
+-  }
+-  lcd_drop(&h->lcd);
+-  if (shot) {
+-    plat_mutex_lock(&h->app->mu);
+-    if (!h->app->shot || h->app->shot_w != h->lcd.w || h->app->shot_h != h->lcd.h) {
+-      free(h->app->shot);
+-      h->app->shot = malloc(n * sizeof(uint16_t));
+-    }
+-    if (h->app->shot) {
+-      memcpy(h->app->shot, shot, n * sizeof(uint16_t));
+-      h->app->shot_w = h->lcd.w;
+-      h->app->shot_h = h->lcd.h;
+-      h->app->shot_ready = true;
+-    }
+-    plat_mutex_unlock(&h->app->mu);
+-    h->want_shot = false;
+-  }
+-  h->present_done_us = plat_now_us();
+-  h->last_present_us = h->present_done_us - t0;
+-  h->hs.present_sum += h->last_present_us / 1000.0;
+-  return 1;
+-}
+-
+ int host_present(host_t *h) {
+   int64_t t0 = plat_now_us();
+-  if (h->gpu) {
+-    if (present_gpu(h)) return 0;
+-    lcd_play(&h->lcd);                    /* this frame on the CPU (timed as the copy, as the GPU's are) */
+-  }
+   int pending;
+   lcd_calls(&h->lcd, &pending);
+   if (pending) {                          /* drawn after the frame's drawing (draw_frame): not in a fused copy */
+@@ -845,14 +643,6 @@
+     memcpy(o->ch, src->ch, sizeof o->ch);
+   }
+   st.nsrc = n;
+-  if (h->wifi) wifi_fill_status(h->wifi, &st);
+-  if (h->audio) {
+-    audio_status_t as;
+-    audio_status(h->audio, &as);
+-    st.audio_ok = as.ok;
+-    plat_strlcpy(st.audio_device, as.device, sizeof st.audio_device);
+-    plat_strlcpy(st.now_playing, as.now_playing, sizeof st.now_playing);
+-  }
+   plat_strlcpy(st.script, h->script, sizeof st.script);
+   /* game version from the script header ("StickTime v1.7.2") */
+   plat_strlcpy(st.game_version, h->game_version, sizeof st.game_version);
+--- a/host/src/host.h
++++ b/host/src/host.h
+@@ -9,19 +9,31 @@
+ #include "app.h"
+ #include "etx.h"
+ #include "input.h"
++#include "rc_input.h"
+ #include "lcd.h"
+ #include "nav.h"
+ #include "settings.h"
+ #include "video.h"
+-#include "input_wifi.h"
+-#include "input_evdev.h"
++
++/* input source slots of the host's src[] array (the sticktime-pi port keeps the keyboard slot
++ * for scenarios and gives the ELRS Joy stream slot 1) */
++#define SLOT_KEYBOARD 0
++#define SLOT_TG 1
++
++typedef struct keys_sock keys_sock_t;
+ 
+ typedef struct {
+   const char *video_backend;   /* overrides: NULL = from settings ("auto") */
+-  int render_w, render_h;      /* png/none backends */
++  int render_w, render_h;      /* png/none/tg backends */
+   const char *png_dir;
+   int png_every;
+-  bool no_inputs;              /* don't open evdev / WiFi (scenarios, tests) */
++  const char *stream_path;     /* ELRS Joy stream socket (NULL = $TG_RUN_ROOT/guerradr_elrs_joy/stream.sock) */
++  const char *keys_path;       /* key socket path (NULL = $TG_RUN_ROOT/guerradr_sticktime/keys.sock) */
++  const char *frame_path;      /* tg video frame file (NULL = $TG_RUN_ROOT/guerradr_sticktime/frame) */
++  float ipd;                   /* stereo eye baseline in metres; 0 = mono. Sets STICKTIME_STEREO /
++                                  STICKTIME_IPD for the StickTime Lua patch (SBS frame: 2 * eye width) */
++  const char *input_source;    /* "auto" (NULL), "elrs_wifi" or "dji_rc" (stub): rc_input.h */
++  bool no_inputs;              /* don't open the stream or the key socket (scenarios, tests) */
+   bool no_web;
+   bool test_hooks;             /* STICKTIME_TEST = {} (always on: the menus by sticks need the state) */
+   bool stub_fonts;             /* fonts that measure but draw nothing (engine.js comparisons) */
+@@ -80,9 +92,8 @@
+   int cur_src;
+   nav_t nav;
+   nav_config_t navc;
+-  wifi_t *wifi;
+-  struct vtx *vtx;             /* VTX control (its own thread) */
+-  evdev_t *evdev;
++  rc_input_t *tg;              /* RC input (rc_input.c: ELRS Joy stream or DJI RC stub) */
++  keys_sock_t *keys;           /* key socket from sticktime_ui */
+   /* game */
+   int game_state;
+   int last_result;             /* etx_run: 0, 1 closed, -1 error */
+@@ -109,9 +120,6 @@
+   int err_count;
+   bool long_session;
+   int64_t long_check_us;
+-  struct audio *audio;
+-  bool audio_offline;          /* "wav:"/"null" output: rendered by the caller per frame */
+-  double audio_frac;
+   bool want_shot;
+   /* stats */
+   host_stats_t hs;
+@@ -133,11 +141,7 @@
+ 
+ /* Set up from the settings at app->paths.settings. 0 ok, -1 fatal (err says why). */
+ int  host_init(host_t *h, app_t *app, const host_options_t *opt);
+-/* Right after the frame loop: stops the WiFi joystick receiver, so its module's release (R14) goes out at once,
+- * not after the web server has stopped (that may take seconds). host_close does it too when this wasn't called. */
+-void host_stop_wifi(host_t *h);
+-/* After the frame loop: releases the WiFi joystick's module (it may wait up to WIFI_RELEASE_WAIT_US for the
+- * module's answer, input_wifi.h) and frees everything. */
++/* After the frame loop: releases the ELRS stream client and the key socket and frees everything. */
+ void host_close(host_t *h);
+ 
+ /* One frame at time now_us (plat_now_us clock, or virtual): read inputs, mix the sticks,
+@@ -150,6 +154,6 @@
+ void host_apply_settings(host_t *h);       /* re-read sticktime.txt, apply live keys */
+ void host_note_shown(host_t *h, int64_t vblank_us, int64_t sample_us, int64_t period_us);
+ void host_publish(host_t *h, int64_t now_us);  /* status snapshot for the web UI */
+-void host_audio_offline(host_t *h, double dt_ms);  /* offline audio: render one frame's samples */
++void host_audio_offline(host_t *h, double dt_ms);  /* no audio: no-op (kept for scenario.c) */
+ 
+ #endif
+--- a/host/src/par.c
++++ b/host/src/par.c
+@@ -57,7 +57,7 @@
+   memset(&sp, 0, sizeof sp);
+   sp.sched_priority = p->policy == SCHED_FIFO ? p->prio : 0;
+   pthread_setschedparam(pthread_self(), p->policy, &sp);
+-  if (p->pin) pthread_setaffinity_np(pthread_self(), sizeof p->cpus, &p->cpus);
++  if (p->pin) sched_setaffinity(0, sizeof p->cpus, &p->cpus);   /* (port: glibc's pthread_setaffinity_np is not in bionic) */
+ #else
+   plat_thread_lower_priority();
+ #endif
+@@ -162,7 +162,7 @@
+     }
+     pthread_attr_destroy(&at);
+     if (r) break;
+-    pthread_setaffinity_np(p->th[p->nth], sizeof p->cpus, &p->cpus);
++    /* (port: the worker pins itself with sched_setaffinity) */
+ #else
+     if (plat_thread_start(&p->th[p->nth], worker, p, false)) break;
+ #endif
+--- a/host/src/plat.c
++++ b/host/src/plat.c
+@@ -18,7 +18,9 @@
+ #include <dirent.h>
+ #include <fcntl.h>
+ #include <netinet/tcp.h>
++#ifdef __linux__
+ #include <sys/syscall.h>
++#endif
+ #include <poll.h>
+ #include <sched.h>
+ #include <signal.h>
+@@ -162,7 +164,7 @@
+   cpu_set_t all;
+   CPU_ZERO(&all);
+   for (int i = 0; i < CPU_SETSIZE; i++) CPU_SET(i, &all);
+-  pthread_setaffinity_np(pthread_self(), sizeof all, &all);
++  sched_setaffinity(0, sizeof all, &all);   /* (port: bionic has no pthread_setaffinity_np) */
+ #endif
+ }
+ void plat_mutex_init(plat_mutex *m) { pthread_mutex_init(m, NULL); }
+@@ -617,12 +619,16 @@
+  * the frame loop's SCHED_FIFO pinned to its core that fork() passes on. The raw system call: musl's
+  * sched_setscheduler only fails. */
+ static void child_normal(void) {
++#ifdef __linux__
+   struct sched_param sp = { 0 };
+   syscall(SYS_sched_setscheduler, 0, SCHED_OTHER, &sp);
+   cpu_set_t all;
+   CPU_ZERO(&all);
+   for (int i = 0; i < CPU_SETSIZE; i++) CPU_SET(i, &all);
+   sched_setaffinity(0, sizeof all, &all);
++#else
++  (void)0;
++#endif
+ }
+ 
+ int plat_spawn(const char *cmdline) {
+--- a/host/src/scenario.c
++++ b/host/src/scenario.c
+@@ -30,7 +30,6 @@
+   host_present(&S->h);
+   host_note_shown(&S->h, S->now_us + period, S->now_us, period);
+   host_publish(&S->h, S->now_us);
+-  if (S->h.audio_offline) host_audio_offline(&S->h, dt_ms);
+ }
+ 
+ static int l_frames(lua_State *L) {
+--- a/host/src/video.c
++++ b/host/src/video.c
+@@ -1,6 +1,7 @@
+ /* Video output: backend dispatch, layout, CPU scaling, the software clock and the "none"
+  * backend. See video.h; the device backends are video_drm.c and video_fb.c. */
+ #include "video.h"
++#include "video_tg.h"
+ #include "plat.h"
+ 
+ #include <ctype.h>
+@@ -725,24 +726,12 @@
+   if (err && errlen > 0) err[0] = 0;
+   const char *b = c->backend && *c->backend ? c->backend : "auto";
+   video_t *v = NULL;
+-  if (!strcmp(b, "drm")) v = video_drm_open(c, info, err, errlen);
+-  else if (!strcmp(b, "fb") || !strcmp(b, "fbdev")) v = video_fb_open(c, info, err, errlen);
++  /* The sticktime-pi port keeps the frame-file ("tg") output for the goggles and the headless
++   * "png" and "none" backends for tests; the DRM and fbdev backends are not built. */
++  if (!strcmp(b, "tg") || !strcmp(b, "auto")) v = video_tg_open(c, info, err, errlen);
+   else if (!strcmp(b, "png")) v = video_png_open(c, info, err, errlen);
+   else if (!strcmp(b, "none")) v = video_none_open(c, info, err, errlen);
+-  else if (!strcmp(b, "auto")) {
+-    char e1[160] = "", e2[160] = "";
+-    /* drm closes its fd when it fails: fbdev ioctls are refused while a DRM master exists */
+-    v = video_drm_open(c, info, e1, sizeof e1);
+-    if (!v) v = video_fb_open(c, info, e2, sizeof e2);
+-    if (!v) {
+-      v = video_none_open(c, info, NULL, 0);
+-      if (v) {
+-        snprintf(v->info.desc, sizeof v->info.desc, "no display (drm: %.48s; fb: %.48s)", e1, e2);
+-        video_log(v, "%s", v->info.desc);
+-      }
+-      set_err(err, errlen, "drm: %s; fb: %s", e1, e2);
+-    }
+-  } else {
++  else {
+     set_err(err, errlen, "unknown video backend '%s'%s", b, "");
+     return NULL;
+   }

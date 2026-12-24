@@ -839,7 +839,10 @@ void tg_ui_install_timing_guard(void) {
         while (read(p[0], &c, 1) < 0 && errno == EINTR) {}
         close(p[0]);
         if (!vop0_is_3d_timing()) _exit(0);
-        _exit(reset_3d_timing_now());
+        int rc = reset_3d_timing_now();
+        if (rc == 0) tgc_log('I', "ui", "timing guard: parent gone, restored 2D timing (2011)");
+        else tgc_log('W', "ui", "timing guard: restore failed (%d)", rc);
+        _exit(rc);
     }
     close(p[0]);
     g_timing_guard_w = p[1];

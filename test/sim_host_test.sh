@@ -256,6 +256,10 @@ rm -rf "$OUT/bleed" "$OUT/bleed-base"; mkdir -p "$OUT/bleed"
 grep -q 'SBS eye containment ok' "$OUT/bleed.log" || { cat "$OUT/bleed.log" >&2; fail "SBS bleed check missing"; }
 pass "SBS eyes are contained: right-eye grid/geometry no longer spills into the left eye"
 
+echo "== 4e. MCU temperature reader (DUSS7F log tail): parser + tail read =="
+"$OUT/mcu_temp_test$EXE" || fail "mcu_temp_test"
+pass "MCU temperature: DUSS7F real_soc/temperature parsing and 256 KiB tail read"
+
 echo "== 5. ui config (TG_CONFIG_FILE): render_res, live stereo reload, stereo NV12 eyes =="
 RUN="$TF/t5"
 mkdir -p "$RUN/guerradr_elrs_joy" "$RUN/guerradr_sticktime" "$OUT/ui5" "$OUT/ster" \
