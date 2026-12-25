@@ -18,6 +18,37 @@ All credit for StickTime's design, game and simulation belongs to juricabi — s
 > **Safety:** your radio keeps transmitting your sticks while the simulator runs. Unplug the
 > quad's battery or switch the RF module off (or take the props off) before flying the sim.
 
+## Quick start — fly it on your Goggles 3
+
+<p align="center">
+  <a href="images/sticktime-release-clip.mp4"><img src="images/sticktime-release-clip-poster.jpg" alt="Play the 20-second StickTime on Goggles 3 release clip" width="220"></a><br>
+  <em><a href="images/sticktime-release-clip.mp4">▶ 20-second release clip</a></em>
+</p>
+
+![Connection map: your radio and ELRS TX module join the goggles' 2.4 GHz hotspot; Network, ELRS Joy and StickTime pass the sticks to the simulator](images/sticktime-connection-map.png)
+
+> **Dev preview:** StickTime **0.2.2** and ELRS Joy **0.1.1** are attested and trusted, but the
+> public `tinkerglass.org/app` site is still 0.4.0 and does not include the marketplace yet.
+> Until 0.5.0 is live there, use the 0.5.0 dev web app: install Node.js 24+, run
+> `npm install -g tinkerglass@latest` then `tg web`, and open `http://localhost:5199/app/`.
+
+> **Safety:** props off or the quad's battery unplugged — your radio still moves the sticks.
+
+1. **Install** — in Tinkerglass 0.5+ (dev web app above) connect the Goggles 3 over USB-C, tick
+   **Network**, **ELRS Joy** and **StickTime** under *Available mods*, then **Preview → Install**.
+2. **Goggles hotspot** — open **Mods → Network**: Mode **Hotspot**, **5 GHz hotspot OFF** (2.4 GHz
+   only), channel 6, your own hotspot name and password (at least 8 characters), then switch
+   **Network ON** on the goggles (`192.168.4.1`).
+3. **ELRS TX module** — on the radio: **ExpressLRS → WiFi Connectivity → Enable WiFi**. Join
+   `ExpressLRS TX` (password `expresslrs`) with a phone/laptop, open `http://10.0.0.1` → **WiFi**
+   tab, and enter the goggles hotspot name and password.
+4. **ELRS Joy ON** — on the goggles: **Mods → ELRS Joy → ON**. Wait for the green
+   **ACTIVE 250 Hz** status (leave `target_ip` empty for discovery).
+5. **StickTime** — close **ELRS Sticks** (one stream client at a time!), then
+   **Mods → StickTime → Open** and fly. Goggle joystick = menus, sticks = quad, long BACK = exit.
+
+**Full step-by-step guide, diagrams and troubleshooting: [TUTORIAL.md](TUTORIAL.md).**
+
 ## Screenshots
 
 ![StickTime on the DJI Goggles 3 — race start](images/sticktime-gameplay-1.png)
@@ -40,6 +71,9 @@ on the Goggles 3; the GIF is a 30 fps preview of the 60 fps recording).
 
 - Goggles 3 (`zv902`), firmware `01.00.1600` (or newer), Tinkerglass with SDK 1.6.0
   (0.5.0 or newer).
+- The **Network** mod (official Tinkerglass mod) to run the goggles' 2.4 GHz Wi-Fi hotspot, and an
+  ExpressLRS TX module with Wi-Fi (**ESP32**-based, ExpressLRS **3.4 or newer**), joined to that
+  hotspot. See [TUTORIAL.md](TUTORIAL.md) for the full network and module setup.
 - The **ELRS Joy** mod (`guerradr_elrs_joy` >= 0.1.0), switched **On** (Mods > ELRS Joy).
 - The **ELRS Sticks** viewer (or any other stream client) must be **closed**: ELRS Joy serves
   one stream client at a time.
@@ -89,10 +123,14 @@ firmware's record/snapshot button cannot be reached.
 
 ## Install
 
-- From the Tinkerglass web app's marketplace once the release is reviewed and attested by the
-  Tinkerglass maintainers (see below); before that, developer mode ("Show and install untrusted
-  mods") or `tg mod plan --allow-untrusted` can install the release archive, or build from this
-  checkout and `tg dev push` it to RAM.
+- From the Tinkerglass web app's marketplace (**0.5.0 or newer**): select **Network** (official
+  mod), **ELRS Joy** and **StickTime** under *Available mods*, then **Preview** and **Install**.
+  All three are trusted: the maintainers attested `guerradr_elrs_joy` v0.1.1 and
+  `guerradr_sticktime` v0.2.2 after review in
+  [tinkerglass-org/tinkerglass-mods](https://github.com/tinkerglass-org/tinkerglass-mods)
+  (issues #23 and #38). While the public `tinkerglass.org/app` site is still 0.4.0, start the
+  0.5.0 dev web app (`npm install -g tinkerglass@latest`, then `tg web`, open
+  `http://localhost:5199/app/`) — see [TUTORIAL.md](TUTORIAL.md).
 - The release asset is `tinkerglass-mod.zip`, built by the repository's workflow
   (`.github/workflows/ci.yml`, the shared `tinkerglass/…/mod-release.yml`) from the current release tag `v0.2.2` (0.2.0 added stereo 3D, the resolution ladder with auto
   standards, the real FPS counter and the RC input selector; 0.2.1 hardened it after the first

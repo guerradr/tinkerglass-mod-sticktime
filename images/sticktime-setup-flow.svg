@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<defs/>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#07101c"/><stop offset="0.55" stop-color="#0a1525"/><stop offset="1" stop-color="#0d1c2f"/>
+</linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1c3049" stroke-width="1"/>
+</pattern>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#122238"/><stop offset="1" stop-color="#0c1728"/>
+</linearGradient>
+<linearGradient id="orangeLine" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#ff7a18"/><stop offset="1" stop-color="#fbbf24"/>
+</linearGradient>
+<linearGradient id="cyanLine" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#60a5fa"/>
+</linearGradient>
+<marker id="arrowCyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#22d3ee"/>
+</marker>
+<marker id="arrowOrange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#ff7a18"/>
+</marker>
+<marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/>
+</marker>
+<marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#fbbf24"/>
+</marker>
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+  <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
+</filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/><rect width="1600" height="900" fill="url(#grid)" opacity="0.55"/><ellipse cx="180" cy="40" rx="520" ry="300" fill="#ff7a18" opacity="0.07"/><ellipse cx="1450" cy="880" rx="560" ry="320" fill="#22d3ee" opacity="0.065"/><path d="M 60 26 L 26 26 L 26 60" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1540 26 L 1574 26 L 1574 60" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 60 874 L 26 874 L 26 840" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1540 874 L 1574 874 L 1574 840" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="33" width="9" height="9" fill="#ff7a18" transform="rotate(45 56.5 37.5)"/><text x="72" y="42" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="700" fill="#ff7a18" text-anchor="start" letter-spacing="2">TINKERGLASS MOD GUIDE</text><text x="1548" y="42" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="600" fill="#64748b" text-anchor="end" letter-spacing="1.2">GOGGLES 3  ·  STICKTIME 0.2.2  ·  ELRS JOY 0.1.1</text>
+<text x="56" y="84" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#22d3ee" text-anchor="start" letter-spacing="2">QUICK START  //  FIRST-TIME SETUP</text><text x="56" y="124" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="36" font-weight="750" letter-spacing="0.5"><tspan fill='#f1f5f9'>SETUP FLOW  //  </tspan><tspan fill='#ff7a18'>FIVE STEPS TO FLY</tspan></text><text x="56" y="154" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="450" fill="#9fb0c6" text-anchor="start">From stock goggles to StickTime on your ELRS radio — about 15 minutes</text>
+<rect x="48.0" y="188" width="281.6" height="536" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="66.0" y="200" width="245.60000000000002" height="4" rx="2" ry="2" fill="#ff7a18" stroke="#243a55" stroke-width="0"/>
+<rect x="68.0" y="218" width="48" height="36" rx="9" ry="9" fill="#0a1727" stroke="#ff7a18" stroke-width="1.6"/>
+<text x="92.0" y="243" font-family="Consolas, 'Courier New', monospace" font-size="18" font-weight="700" fill="#ff7a18" text-anchor="middle">01</text>
+<text x="309.6" y="240" font-family="Consolas, 'Courier New', monospace" font-size="11" font-weight="700" fill="#64748b" text-anchor="end" letter-spacing="1.5">STEP</text>
+<rect x="68.0" y="268" width="241.60000000000002" height="118" rx="12" ry="12" fill="#08121f" stroke="#1c3048" stroke-width="1.1"/>
+<g transform="translate(114.80000000000001,280) scale(0.86)"><rect x="10" y="14" width="132" height="84" rx="9" fill="#0b1626" stroke="#ff7a18" stroke-width="4"/><line x1="10" y1="34" x2="142" y2="34" stroke="#ff7a18" stroke-width="3" opacity="0.6"/><circle cx="24" cy="24" r="3" fill="#ff7a18" opacity="0.8"/><circle cx="35" cy="24" r="3" fill="#ff7a18" opacity="0.5"/><rect x="26" y="45" width="13" height="13" rx="3" fill="#ff7a18" opacity="0.9"/><path d="M 29 51 l 3 3 l 5 -6" fill="none" stroke="#07101c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="50" y1="52" x2="122" y2="52" stroke="#ff7a18" stroke-width="3" stroke-linecap="round" opacity="0.45"/><rect x="26" y="63" width="13" height="13" rx="3" fill="#ff7a18" opacity="0.9"/><path d="M 29 69 l 3 3 l 5 -6" fill="none" stroke="#07101c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="50" y1="70" x2="122" y2="70" stroke="#ff7a18" stroke-width="3" stroke-linecap="round" opacity="0.45"/><rect x="26" y="81" width="13" height="13" rx="3" fill="#ff7a18" opacity="0.9"/><path d="M 29 87 l 3 3 l 5 -6" fill="none" stroke="#07101c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="50" y1="88" x2="122" y2="88" stroke="#ff7a18" stroke-width="3" stroke-linecap="round" opacity="0.45"/><rect x="108" y="62" width="54" height="22" rx="7" fill="#ff7a18"/><rect x="162" y="68" width="12" height="10" rx="3" fill="#ff7a18"/></g>
+<text x="68.0" y="418" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="23" font-weight="780" fill="#f1f5f9" text-anchor="start" letter-spacing="0.6">INSTALL</text>
+<text x="68.0" y="442" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="650" fill="#ff7a18" text-anchor="start">Tinkerglass + 3 mods</text>
+<text x="68.0" y="474" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#ff7a18" text-anchor="start">›</text>
+<text x="84.0" y="474" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Open Tinkerglass 0.5+</text>
+<text x="68.0" y="510" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#ff7a18" text-anchor="start">›</text>
+<text x="84.0" y="510" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Connect Goggles 3 via USB-C</text>
+<text x="68.0" y="546" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#ff7a18" text-anchor="start">›</text>
+<text x="84.0" y="546" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Tick Network + ELRS Joy</text>
+<text x="68.0" y="582" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#ff7a18" text-anchor="start">›</text>
+<text x="84.0" y="582" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.8" font-weight="500" fill="#9fb0c6" text-anchor="start">+ StickTime → Preview → Install</text>
+<rect x="68.0" y="672" width="241.60000000000002" height="32" rx="16.0" ry="16.0" fill="#081421" stroke="#34d399" stroke-width="1.4" opacity="0.95"/><text x="188.8" y="692.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#34d399" text-anchor="middle" letter-spacing="0.5">ALL TRUSTED ✓</text>
+<path d="M 334.6 446.0 L 347.6 456.0 L 334.6 466.0" fill="none" stroke="#ff7a18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="353.6" y="188" width="281.6" height="536" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="371.6" y="200" width="245.60000000000002" height="4" rx="2" ry="2" fill="#22d3ee" stroke="#243a55" stroke-width="0"/>
+<rect x="373.6" y="218" width="48" height="36" rx="9" ry="9" fill="#0a1727" stroke="#22d3ee" stroke-width="1.6"/>
+<text x="397.6" y="243" font-family="Consolas, 'Courier New', monospace" font-size="18" font-weight="700" fill="#22d3ee" text-anchor="middle">02</text>
+<text x="615.2" y="240" font-family="Consolas, 'Courier New', monospace" font-size="11" font-weight="700" fill="#64748b" text-anchor="end" letter-spacing="1.5">STEP</text>
+<rect x="373.6" y="268" width="241.60000000000002" height="118" rx="12" ry="12" fill="#08121f" stroke="#1c3048" stroke-width="1.1"/>
+<g transform="translate(420.40000000000003,280) scale(0.86)"><circle cx="80" cy="82" r="8" fill="#22d3ee"/><line x1="80" y1="86" x2="80" y2="118" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/><path d="M 62 72 A 18 18 0 0 1 62 46" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.9"/><path d="M 98 72 A 18 18 0 0 0 98 46" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.9"/><path d="M 46 82 A 36 36 0 0 1 46 36" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.6"/><path d="M 114 82 A 36 36 0 0 0 114 36" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.6"/><path d="M 30 92 A 54 54 0 0 1 30 26" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.3"/><path d="M 130 92 A 54 54 0 0 0 130 26" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.3"/></g>
+<text x="373.6" y="418" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="23" font-weight="780" fill="#f1f5f9" text-anchor="start" letter-spacing="0.6">HOTSPOT</text>
+<text x="373.6" y="442" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="650" fill="#22d3ee" text-anchor="start">Goggles 2.4 GHz Wi-Fi</text>
+<text x="373.6" y="474" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#22d3ee" text-anchor="start">›</text>
+<text x="389.6" y="474" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Mods → Network → Hotspot</text>
+<text x="373.6" y="510" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#22d3ee" text-anchor="start">›</text>
+<text x="389.6" y="510" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">5 GHz hotspot: OFF</text>
+<text x="373.6" y="546" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#22d3ee" text-anchor="start">›</text>
+<text x="389.6" y="546" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">2.4 GHz · channel 6</text>
+<text x="373.6" y="582" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#22d3ee" text-anchor="start">›</text>
+<text x="389.6" y="582" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Own SSID + password → ON</text>
+<rect x="373.6" y="672" width="241.60000000000002" height="32" rx="16.0" ry="16.0" fill="#081421" stroke="#22d3ee" stroke-width="1.4" opacity="0.95"/><text x="494.40000000000003" y="692.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#22d3ee" text-anchor="middle" letter-spacing="0.5">192.168.4.1</text>
+<path d="M 640.2 446.0 L 653.2 456.0 L 640.2 466.0" fill="none" stroke="#ff7a18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="659.2" y="188" width="281.6" height="536" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="677.2" y="200" width="245.60000000000002" height="4" rx="2" ry="2" fill="#fbbf24" stroke="#243a55" stroke-width="0"/>
+<rect x="679.2" y="218" width="48" height="36" rx="9" ry="9" fill="#0a1727" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="703.2" y="243" font-family="Consolas, 'Courier New', monospace" font-size="18" font-weight="700" fill="#fbbf24" text-anchor="middle">03</text>
+<text x="920.8000000000001" y="240" font-family="Consolas, 'Courier New', monospace" font-size="11" font-weight="700" fill="#64748b" text-anchor="end" letter-spacing="1.5">STEP</text>
+<rect x="679.2" y="268" width="241.60000000000002" height="118" rx="12" ry="12" fill="#08121f" stroke="#1c3048" stroke-width="1.1"/>
+<g transform="translate(726.0,280) scale(0.82)"><line x1="24" y1="42" x2="10" y2="8" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="8" r="4.5" fill="#fbbf24"/><rect x="20" y="40" width="96" height="66" rx="16" fill="#0b1626" stroke="#fbbf24" stroke-width="4"/><circle cx="52" cy="80" r="11" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="52" cy="80" r="3" fill="#fbbf24"/><circle cx="104" cy="80" r="11" fill="none" stroke="#fbbf24" stroke-width="3"/><circle cx="104" cy="80" r="3" fill="#fbbf24"/><rect x="62" y="46" width="38" height="15" rx="3" fill="none" stroke="#fbbf24" stroke-width="2.5" opacity="0.7"/><rect x="140" y="60" width="42" height="58" rx="8" fill="#0b1626" stroke="#fbbf24" stroke-width="4"/><line x1="161" y1="60" x2="161" y2="34" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><circle cx="161" cy="32" r="4" fill="#34d399"/><path d="M 184 46 Q 196 56 196 68" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" opacity="0.9"/><path d="M 190 34 Q 208 50 208 68" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/><path d="M 196 22 Q 220 44 220 68" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" opacity="0.3"/></g>
+<text x="679.2" y="418" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="23" font-weight="780" fill="#f1f5f9" text-anchor="start" letter-spacing="0.6">MODULE</text>
+<text x="679.2" y="442" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="650" fill="#fbbf24" text-anchor="start">ELRS TX joins hotspot</text>
+<text x="679.2" y="474" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#fbbf24" text-anchor="start">›</text>
+<text x="695.2" y="474" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Radio: ExpressLRS → Enable WiFi</text>
+<text x="679.2" y="510" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#fbbf24" text-anchor="start">›</text>
+<text x="695.2" y="510" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.8" font-weight="500" fill="#9fb0c6" text-anchor="start">Wi-Fi: ExpressLRS TX / expresslrs</text>
+<text x="679.2" y="546" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#fbbf24" text-anchor="start">›</text>
+<text x="695.2" y="546" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Open http://10.0.0.1 → WiFi</text>
+<text x="679.2" y="582" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#fbbf24" text-anchor="start">›</text>
+<text x="695.2" y="582" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Enter goggles SSID + password</text>
+<rect x="679.2" y="672" width="241.60000000000002" height="32" rx="16.0" ry="16.0" fill="#081421" stroke="#fbbf24" stroke-width="1.4" opacity="0.95"/><text x="800.0" y="692.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#fbbf24" text-anchor="middle" letter-spacing="0.5">ELRS 3.4+ · WiFi Running</text>
+<path d="M 945.8000000000001 446.0 L 958.8000000000001 456.0 L 945.8000000000001 466.0" fill="none" stroke="#ff7a18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="964.8000000000001" y="188" width="281.6" height="536" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="982.8000000000001" y="200" width="245.60000000000002" height="4" rx="2" ry="2" fill="#34d399" stroke="#243a55" stroke-width="0"/>
+<rect x="984.8000000000001" y="218" width="48" height="36" rx="9" ry="9" fill="#0a1727" stroke="#34d399" stroke-width="1.6"/>
+<text x="1008.8000000000001" y="243" font-family="Consolas, 'Courier New', monospace" font-size="18" font-weight="700" fill="#34d399" text-anchor="middle">04</text>
+<text x="1226.4" y="240" font-family="Consolas, 'Courier New', monospace" font-size="11" font-weight="700" fill="#64748b" text-anchor="end" letter-spacing="1.5">STEP</text>
+<rect x="984.8000000000001" y="268" width="241.60000000000002" height="118" rx="12" ry="12" fill="#08121f" stroke="#1c3048" stroke-width="1.1"/>
+<g transform="translate(1031.6000000000001,280) scale(0.84)"><rect x="14" y="46" width="106" height="64" rx="17" fill="#0b1626" stroke="#34d399" stroke-width="4"/><circle cx="48" cy="78" r="11" fill="none" stroke="#34d399" stroke-width="3"/><circle cx="48" cy="78" r="3.5" fill="#34d399"/><circle cx="92" cy="78" r="11" fill="none" stroke="#34d399" stroke-width="3"/><circle cx="92" cy="78" r="3.5" fill="#34d399"/><path d="M 30 40 Q 40 22 54 30" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round"/><circle cx="142" cy="66" r="27" fill="#0b1626" stroke="#34d399" stroke-width="4"/><path d="M 129 66 l 9 10 l 18 -21" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 118 104 l 48 0" stroke="#34d399" stroke-width="3" stroke-linecap="round" opacity="0.55"/></g>
+<text x="984.8000000000001" y="418" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="23" font-weight="780" fill="#f1f5f9" text-anchor="start" letter-spacing="0.6">ELRS JOY</text>
+<text x="984.8000000000001" y="442" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="650" fill="#34d399" text-anchor="start">Link the sticks</text>
+<text x="984.8000000000001" y="474" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#34d399" text-anchor="start">›</text>
+<text x="1000.8000000000001" y="474" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Mods → ELRS Joy → ON</text>
+<text x="984.8000000000001" y="510" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#34d399" text-anchor="start">›</text>
+<text x="1000.8000000000001" y="510" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Leave target_ip empty (auto)</text>
+<text x="984.8000000000001" y="546" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#34d399" text-anchor="start">›</text>
+<text x="1000.8000000000001" y="546" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Wait for green ACTIVE 250 Hz</text>
+<text x="984.8000000000001" y="582" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#34d399" text-anchor="start">›</text>
+<text x="1000.8000000000001" y="582" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Test: ELRS Sticks → BACK</text>
+<rect x="984.8000000000001" y="672" width="241.60000000000002" height="32" rx="16.0" ry="16.0" fill="#081421" stroke="#34d399" stroke-width="1.4" opacity="0.95"/><text x="1105.6000000000001" y="692.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#34d399" text-anchor="middle" letter-spacing="0.5">GREEN = READY</text>
+<path d="M 1251.4 446.0 L 1264.4 456.0 L 1251.4 466.0" fill="none" stroke="#ff7a18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1270.4" y="188" width="281.6" height="536" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1288.4" y="200" width="245.60000000000002" height="4" rx="2" ry="2" fill="#60a5fa" stroke="#243a55" stroke-width="0"/>
+<rect x="1290.4" y="218" width="48" height="36" rx="9" ry="9" fill="#0a1727" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="1314.4" y="243" font-family="Consolas, 'Courier New', monospace" font-size="18" font-weight="700" fill="#60a5fa" text-anchor="middle">05</text>
+<text x="1532.0" y="240" font-family="Consolas, 'Courier New', monospace" font-size="11" font-weight="700" fill="#64748b" text-anchor="end" letter-spacing="1.5">STEP</text>
+<rect x="1290.4" y="268" width="241.60000000000002" height="118" rx="12" ry="12" fill="#08121f" stroke="#1c3048" stroke-width="1.1"/>
+<g transform="translate(1337.2,280) scale(0.86)"><rect x="18" y="22" width="88" height="70" rx="6" fill="none" stroke="#34d399" stroke-width="5"/><rect x="36" y="40" width="52" height="52" rx="4" fill="#ff7a18" opacity="0.2"/><path d="M 62 88 L 62 58 M 62 58 L 48 72 M 62 58 L 76 72" fill="none" stroke="#ff7a18" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="128" y1="36" x2="146" y2="28" stroke="#34d399" stroke-width="3" stroke-linecap="round" opacity="0.6"/><line x1="132" y1="56" x2="150" y2="56" stroke="#34d399" stroke-width="3" stroke-linecap="round" opacity="0.6"/></g>
+<text x="1290.4" y="418" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="23" font-weight="780" fill="#f1f5f9" text-anchor="start" letter-spacing="0.6">STICKTIME</text>
+<text x="1290.4" y="442" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="650" fill="#60a5fa" text-anchor="start">Open &amp; fly</text>
+<text x="1290.4" y="474" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#60a5fa" text-anchor="start">›</text>
+<text x="1306.4" y="474" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Close ELRS Sticks first</text>
+<text x="1290.4" y="510" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#60a5fa" text-anchor="start">›</text>
+<text x="1306.4" y="510" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#f1f5f9" text-anchor="start">Mods → StickTime → Open</text>
+<text x="1290.4" y="546" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#60a5fa" text-anchor="start">›</text>
+<text x="1306.4" y="546" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#9fb0c6" text-anchor="start">Joystick: menus · Sticks: fly</text>
+<text x="1290.4" y="582" font-family="Consolas, 'Courier New', monospace" font-size="17" font-weight="700" fill="#60a5fa" text-anchor="start">›</text>
+<text x="1306.4" y="582" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="500" fill="#9fb0c6" text-anchor="start">Long BACK: exit to stock UI</text>
+<rect x="1290.4" y="672" width="241.60000000000002" height="32" rx="16.0" ry="16.0" fill="#081421" stroke="#60a5fa" stroke-width="1.4" opacity="0.95"/><text x="1411.2" y="692.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#60a5fa" text-anchor="middle" letter-spacing="0.5">DEFAULT 960×540 · ~60 FPS</text>
+<rect x="48" y="752" width="736" height="92" rx="14" ry="14" fill="#1b0f12" stroke="#7f2f35" stroke-width="1.4"/>
+<text x="68" y="782" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="800" fill="#f87171" text-anchor="start" letter-spacing="1.5">SAFETY FIRST  //  PROPS OFF</text>
+<text x="68" y="807" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="500" fill="#fecaca" text-anchor="start">Remove props or unplug the quad battery before flying the simulator.</text>
+<text x="68" y="828" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#c98d92" text-anchor="start">Your radio still moves the sticks — never leave a live quad powered.</text>
+<rect x="804" y="752" width="748" height="92" rx="14" ry="14" fill="#081826" stroke="#1e536b" stroke-width="1.4"/>
+<text x="824" y="782" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="800" fill="#22d3ee" text-anchor="start" letter-spacing="1.2">DEV PREVIEW  //  tinkerglass.org/app is 0.4.0 for now</text>
+<text x="824" y="807" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#9fb0c6" text-anchor="start">Use the 0.5.0 dev web app:</text>
+<text x="824" y="829" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="600" fill="#f1f5f9" text-anchor="start">npm i -g tinkerglass@latest  →  tg web  →  localhost:5199/app/</text>
+<text x="56" y="880" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="start" letter-spacing="1.1">NETWORK  →  ELRS JOY  →  STICKTIME   //   FULL GUIDE: TUTORIAL.MD</text><text x="1544" y="880" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="end" letter-spacing="1.1">STICKTIME GUIDE · 5 STEPS</text>
+</svg>

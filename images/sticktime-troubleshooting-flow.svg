@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<defs/>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#07101c"/><stop offset="0.55" stop-color="#0a1525"/><stop offset="1" stop-color="#0d1c2f"/>
+</linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1c3049" stroke-width="1"/>
+</pattern>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#122238"/><stop offset="1" stop-color="#0c1728"/>
+</linearGradient>
+<linearGradient id="orangeLine" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#ff7a18"/><stop offset="1" stop-color="#fbbf24"/>
+</linearGradient>
+<linearGradient id="cyanLine" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#60a5fa"/>
+</linearGradient>
+<marker id="arrowCyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#22d3ee"/>
+</marker>
+<marker id="arrowOrange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#ff7a18"/>
+</marker>
+<marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/>
+</marker>
+<marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#fbbf24"/>
+</marker>
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+  <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
+</filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/><rect width="1600" height="900" fill="url(#grid)" opacity="0.55"/><ellipse cx="180" cy="40" rx="520" ry="300" fill="#ff7a18" opacity="0.07"/><ellipse cx="1450" cy="880" rx="560" ry="320" fill="#22d3ee" opacity="0.065"/><path d="M 60 26 L 26 26 L 26 60" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1540 26 L 1574 26 L 1574 60" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 60 874 L 26 874 L 26 840" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1540 874 L 1574 874 L 1574 840" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="33" width="9" height="9" fill="#ff7a18" transform="rotate(45 56.5 37.5)"/><text x="72" y="42" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="700" fill="#ff7a18" text-anchor="start" letter-spacing="2">TINKERGLASS MOD GUIDE</text><text x="1548" y="42" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="600" fill="#64748b" text-anchor="end" letter-spacing="1.2">GOGGLES 3  ·  STICKTIME 0.2.2  ·  ELRS JOY 0.1.1</text>
+<text x="56" y="84" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#22d3ee" text-anchor="start" letter-spacing="2">TROUBLESHOOTING FLOW  //  START WITH ELRS JOY ON</text><text x="56" y="124" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="36" font-weight="750" letter-spacing="0.5"><tspan fill='#f1f5f9'>TROUBLESHOOTING  //  </tspan><tspan fill='#ff7a18'>READ THE STATUS</tspan></text><text x="56" y="154" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="450" fill="#9fb0c6" text-anchor="start">Find the symptom on the goggles Home card or in StickTime — then follow the fixes</text>
+<rect x="48" y="140" width="1504" height="46" rx="12" ry="12" fill="#0b1829" stroke="#29425e" stroke-width="1.2"/>
+<text x="72" y="170" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="800" fill="#ff7a18" text-anchor="start" letter-spacing="1.5">START:</text>
+<text x="140" y="170" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="550" fill="#f1f5f9" text-anchor="start">Goggles → More → tinkerglass → Mods → ELRS Joy → switch ON.  Watch the Home card status below.</text>
+<rect x="48" y="208" width="484" height="534" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="64" y="220" width="452" height="4" rx="2" ry="2" fill="#9fb0c6" stroke="#243a55" stroke-width="0"/>
+<rect x="66" y="238" width="448" height="66" rx="12" ry="12" fill="#0b1626" stroke="#20354d" stroke-width="1.1"/>
+<circle cx="94" cy="271" r="10" fill="#9fb0c6"/>
+<circle cx="94" cy="271" r="16" fill="none" stroke="#9fb0c6" stroke-width="1.5" opacity="0.35"/>
+<text x="120" y="266" font-family="Consolas, 'Courier New', monospace" font-size="15.5" font-weight="800" fill="#9fb0c6" text-anchor="start" letter-spacing="0.8">GREY · SEARCHING</text>
+<text x="120" y="288" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="start">No beacon / reply from the TX module yet</text>
+<rect x="72" y="323" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#9fb0c6" stroke-width="1.1"/>
+<text x="104" y="338" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9fb0c6" text-anchor="middle">CHECK</text>
+<text x="148" y="338" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Network ON? Mods → Network: hotspot is up, 2.4 GHz (5 GHz</text>
+<text x="148" y="365" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">OFF), address 192.168.4.1.</text>
+<rect x="72" y="386.76" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#9fb0c6" stroke-width="1.1"/>
+<text x="104" y="401.76" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9fb0c6" text-anchor="middle">CHECK</text>
+<text x="148" y="401.76" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Module in Wi-Fi? Radio: ExpressLRS → WiFi Connectivity →</text>
+<text x="148" y="428.76" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">Enable WiFi. Radio shows “WiFi Running…”.</text>
+<rect x="72" y="450.52" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#9fb0c6" stroke-width="1.1"/>
+<text x="104" y="465.52" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9fb0c6" text-anchor="middle">CHECK</text>
+<text x="148" y="465.52" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Module joined? Network page lists a client in</text>
+<text x="148" y="492.52" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">192.168.4.50–.150. If not: join ExpressLRS TX (pw</text>
+<text x="148" y="516.28" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">expresslrs) → http://10.0.0.1 → WiFi tab → re-enter goggles</text>
+<text x="148" y="540.04" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">SSID/password. Power-cycle the module.</text>
+<rect x="72" y="561.8" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#9fb0c6" stroke-width="1.1"/>
+<text x="104" y="576.8" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9fb0c6" text-anchor="middle">FIX</text>
+<text x="148" y="576.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Still searching but module has an IP? Set ELRS Joy target_ip</text>
+<text x="148" y="603.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">to that IP, then toggle ELRS Joy OFF → ON.</text>
+<rect x="72" y="625.56" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#9fb0c6" stroke-width="1.1"/>
+<text x="104" y="640.56" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9fb0c6" text-anchor="middle">FIX</text>
+<text x="148" y="640.56" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Still stuck? Power-cycle the TX module (also clears a stuck</text>
+<text x="148" y="667.56" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">joystick stream), enable WiFi again and retry.</text>
+<rect x="558" y="208" width="484" height="534" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="574" y="220" width="452" height="4" rx="2" ry="2" fill="#34d399" stroke="#243a55" stroke-width="0"/>
+<rect x="576" y="238" width="448" height="66" rx="12" ry="12" fill="#0b1626" stroke="#20354d" stroke-width="1.1"/>
+<circle cx="604" cy="271" r="10" fill="#34d399"/>
+<circle cx="604" cy="271" r="16" fill="none" stroke="#34d399" stroke-width="1.5" opacity="0.35"/>
+<text x="630" y="266" font-family="Consolas, 'Courier New', monospace" font-size="15.5" font-weight="800" fill="#34d399" text-anchor="start" letter-spacing="0.8">GREEN · ACTIVE 250 Hz</text>
+<text x="630" y="288" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="start">Link is live — close ELRS Sticks and open StickTime</text>
+<text x="582" y="326" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="800" fill="#34d399" text-anchor="start" letter-spacing="1.2">NEXT  //  OPEN STICKTIME</text>
+<rect x="582" y="342" width="436" height="54" rx="10" ry="10" fill="#0b1626" stroke="#223851" stroke-width="1.1"/>
+<rect x="594" y="356" width="28" height="26" rx="13.0" ry="13.0" fill="#0a1727" stroke="#34d399" stroke-width="1.4" opacity="0.95"/><text x="608.0" y="373.32" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="700" fill="#34d399" text-anchor="middle" letter-spacing="0.5">1</text>
+<text x="634" y="366" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="650" fill="#f1f5f9" text-anchor="start">Close ELRS Sticks</text>
+<text x="634" y="385" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.8" font-weight="500" fill="#64748b" text-anchor="start">ELRS Joy serves one stream client</text>
+<rect x="582" y="406" width="436" height="54" rx="10" ry="10" fill="#0b1626" stroke="#223851" stroke-width="1.1"/>
+<rect x="594" y="420" width="28" height="26" rx="13.0" ry="13.0" fill="#0a1727" stroke="#34d399" stroke-width="1.4" opacity="0.95"/><text x="608.0" y="437.32" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="700" fill="#34d399" text-anchor="middle" letter-spacing="0.5">2</text>
+<text x="634" y="430" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="650" fill="#f1f5f9" text-anchor="start">Mods → StickTime → Open</text>
+<text x="634" y="449" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.8" font-weight="500" fill="#64748b" text-anchor="start">menu appears in ~2 s</text>
+<path d="M 800.0 470 L 800.0 486 M 794.0 480 L 800.0 487 L 806.0 480" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="582" y="496" width="436" height="100" rx="11" ry="11" fill="#0d1b2d" stroke="#2b4863" stroke-width="1.1"/>
+<text x="598" y="521" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="800" fill="#22d3ee" text-anchor="start" letter-spacing="0.5">SCREEN SAYS “WAITING FOR RC STREAM”</text>
+<text x="598" y="544" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">ELRS Joy is OFF, or ELRS Sticks is still open.</text>
+<text x="598" y="564" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#9fb0c6" text-anchor="start">Close ELRS Sticks → turn ELRS Joy ON.</text>
+<text x="598" y="583" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.2" font-weight="500" fill="#64748b" text-anchor="start">StickTime recovers by itself in ~1–2 s.</text>
+<rect x="582" y="608" width="436" height="108" rx="11" ry="11" fill="#1a0f13" stroke="#7f2f35" stroke-width="1.1"/>
+<text x="598" y="633" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="800" fill="#f87171" text-anchor="start" letter-spacing="0.5">RED FAILSAFE BANNER IN THE GAME</text>
+<text x="598" y="656" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Wi-Fi stream dropped &gt; 0.15 s: throttle cut,</text>
+<text x="598" y="675" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#9fb0c6" text-anchor="start">sticks centered. Restore Wi-Fi / TX, then move</text>
+<text x="598" y="694" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#9fb0c6" text-anchor="start">the throttle deliberately. Auto-recovers.</text>
+<text x="582" y="728" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.2" font-weight="650" fill="#34d399" text-anchor="start">FLY!  Goggle joystick = menus · sticks = quad · long BACK = exit</text>
+<rect x="1068" y="208" width="484" height="534" rx="18" ry="18" fill="url(#panel)" stroke="#243a55" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="1084" y="220" width="452" height="4" rx="2" ry="2" fill="#f87171" stroke="#243a55" stroke-width="0"/>
+<rect x="1086" y="238" width="448" height="66" rx="12" ry="12" fill="#0b1626" stroke="#20354d" stroke-width="1.1"/>
+<circle cx="1114" cy="271" r="10" fill="#f87171"/>
+<circle cx="1114" cy="271" r="16" fill="none" stroke="#f87171" stroke-width="1.5" opacity="0.35"/>
+<text x="1140" y="266" font-family="Consolas, 'Courier New', monospace" font-size="15.5" font-weight="800" fill="#f87171" text-anchor="start" letter-spacing="0.8">RED · FAILSAFE</text>
+<text x="1140" y="288" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="start">Stream stopped for more than 0.15 s</text>
+<rect x="1092" y="323" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#f87171" stroke-width="1.1"/>
+<text x="1124" y="338" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#f87171" text-anchor="middle">CHECK</text>
+<text x="1168" y="338" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Module still powered and showing “WiFi Running…”? Keep the</text>
+<text x="1168" y="365" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">radio close to the goggles.</text>
+<rect x="1092" y="386.76" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#f87171" stroke-width="1.1"/>
+<text x="1124" y="401.76" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#f87171" text-anchor="middle">FIX</text>
+<text x="1168" y="401.76" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Toggle ELRS Joy OFF → ON to restart discovery and</text>
+<text x="1168" y="428.76" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">activation.</text>
+<rect x="1092" y="450.52" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#f87171" stroke-width="1.1"/>
+<text x="1124" y="465.52" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#f87171" text-anchor="middle">FIX</text>
+<text x="1168" y="465.52" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Power-cycle the TX module, then enable WiFi again from the</text>
+<text x="1168" y="492.52" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">ExpressLRS app.</text>
+<rect x="1092" y="514.28" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#f87171" stroke-width="1.1"/>
+<text x="1124" y="529.28" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#f87171" text-anchor="middle">NOTE</text>
+<text x="1168" y="529.28" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">Inside StickTime a link drop shows a red FAILSAFE banner:</text>
+<text x="1168" y="556.28" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">throttle is cut and sticks center. Restore the link, then</text>
+<text x="1168" y="580.04" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">move the throttle deliberately.</text>
+<rect x="1092" y="601.8" width="64" height="22" rx="5" ry="5" fill="#0a1727" stroke="#f87171" stroke-width="1.1"/>
+<text x="1124" y="616.8" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#f87171" text-anchor="middle">NOTE</text>
+<text x="1168" y="616.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="500" fill="#f1f5f9" text-anchor="start">A crashed app can leave the module streaming and silent.</text>
+<text x="1168" y="643.8" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.6" font-weight="450" fill="#9fb0c6" text-anchor="start">Power-cycle the module to release it.</text>
+<rect x="48" y="762" width="1504" height="82" rx="14" ry="14" fill="#0c1828" stroke="#2a405a" stroke-width="1.3"/>
+<text x="70" y="792" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="800" fill="#ff7a18" text-anchor="start" letter-spacing="1.5">GOLDEN RULES</text>
+<text x="70" y="818" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.2" font-weight="500" fill="#f1f5f9" text-anchor="start">One stream client only: close ELRS Sticks before opening StickTime.  ·  Power-cycle the TX module after a crash or stuck stream.</text>
+<text x="70" y="835" font-family="Consolas, 'Courier New', monospace" font-size="11.8" font-weight="500" fill="#64748b" text-anchor="start">Logs: Tinkerglass app → Logs → ELRS Joy / StickTime.   CLI: tg logs --mod=guerradr_elrs_joy</text>
+<text x="56" y="880" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="start" letter-spacing="1.1">STILL STUCK?  POWER-CYCLE THE TX MODULE, THEN TOGGLE ELRS JOY OFF → ON</text><text x="1544" y="880" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="end" letter-spacing="1.1">STICKTIME GUIDE · TROUBLESHOOTING</text>
+</svg>

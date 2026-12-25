@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<defs/>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#07101c"/><stop offset="0.55" stop-color="#0a1525"/><stop offset="1" stop-color="#0d1c2f"/>
+</linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1c3049" stroke-width="1"/>
+</pattern>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#122238"/><stop offset="1" stop-color="#0c1728"/>
+</linearGradient>
+<linearGradient id="orangeLine" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#ff7a18"/><stop offset="1" stop-color="#fbbf24"/>
+</linearGradient>
+<linearGradient id="cyanLine" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#60a5fa"/>
+</linearGradient>
+<marker id="arrowCyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#22d3ee"/>
+</marker>
+<marker id="arrowOrange" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#ff7a18"/>
+</marker>
+<marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/>
+</marker>
+<marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 9 5 L 0 9 z" fill="#fbbf24"/>
+</marker>
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+  <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
+</filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/><rect width="1600" height="900" fill="url(#grid)" opacity="0.55"/><ellipse cx="180" cy="40" rx="520" ry="300" fill="#ff7a18" opacity="0.07"/><ellipse cx="1450" cy="880" rx="560" ry="320" fill="#22d3ee" opacity="0.065"/><path d="M 60 26 L 26 26 L 26 60" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1540 26 L 1574 26 L 1574 60" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 60 874 L 26 874 L 26 840" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1540 874 L 1574 874 L 1574 840" fill="none" stroke="#35577a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="33" width="9" height="9" fill="#ff7a18" transform="rotate(45 56.5 37.5)"/><text x="72" y="42" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="700" fill="#ff7a18" text-anchor="start" letter-spacing="2">TINKERGLASS MOD GUIDE</text><text x="1548" y="42" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="600" fill="#64748b" text-anchor="end" letter-spacing="1.2">GOGGLES 3  ·  STICKTIME 0.2.2  ·  ELRS JOY 0.1.1</text>
+<text x="56" y="84" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#22d3ee" text-anchor="start" letter-spacing="2">SIGNAL FLOW  //  NO PC OR LINK CABLE IN THE FIELD</text><text x="56" y="124" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="36" font-weight="750" letter-spacing="0.5"><tspan fill='#f1f5f9'>STICKTIME ON </tspan><tspan fill='#ff7a18'>GOGGLES 3</tspan></text><text x="56" y="154" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="450" fill="#9fb0c6" text-anchor="start">Connection map — how your radio sticks reach the simulator</text>
+<rect x="56" y="182" width="450" height="518" rx="20" ry="20" fill="url(#panel)" stroke="#243a55" stroke-width="1.6" filter="url(#shadow)"/>
+<path d="M 66 206 L 66 192 L 80 192" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 482 192 L 496 192 L 496 206" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 66 676 L 66 690 L 80 690" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 482 690 L 496 690 L 496 676" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="80" y="206" width="6" height="22" rx="3" ry="3" fill="#ff7a18" stroke="#243a55" stroke-width="0"/>
+<text x="96" y="223" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="700" fill="#ff7a18" text-anchor="start" letter-spacing="1.8">01  RC RADIO + ELRS TX</text>
+<text x="80" y="256" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#f1f5f9" text-anchor="start">Your existing FPV gear</text>
+<g transform="translate(92,286) scale(1.18)"><line x1="18" y1="30" x2="8" y2="4" stroke="#ff7a18" stroke-width="4" stroke-linecap="round"/><circle cx="8" cy="4" r="4" fill="#ff7a18"/><rect x="14" y="28" width="150" height="88" rx="22" fill="#0b1626" stroke="#ff7a18" stroke-width="4"/><rect x="52" y="42" width="74" height="26" rx="5" fill="none" stroke="#ff7a18" stroke-width="3" opacity="0.9"/><line x1="60" y1="55" x2="96" y2="55" stroke="#ff7a18" stroke-width="3" opacity="0.45"/><circle cx="52" cy="91" r="15" fill="none" stroke="#ff7a18" stroke-width="3.5"/><circle cx="52" cy="91" r="4" fill="#ff7a18"/><line x1="52" y1="91" x2="59" y2="83" stroke="#ff7a18" stroke-width="3" stroke-linecap="round"/><circle cx="126" cy="91" r="15" fill="none" stroke="#ff7a18" stroke-width="3.5"/><circle cx="126" cy="91" r="4" fill="#ff7a18"/><line x1="126" y1="91" x2="133" y2="83" stroke="#ff7a18" stroke-width="3" stroke-linecap="round"/><line x1="30" y1="34" x2="30" y2="22" stroke="#ff7a18" stroke-width="3.5" stroke-linecap="round"/><line x1="148" y1="34" x2="148" y2="22" stroke="#ff7a18" stroke-width="3.5" stroke-linecap="round"/></g>
+<g transform="translate(324,296) scale(1.18)"><line x1="44" y1="22" x2="44" y2="0" stroke="#ff7a18" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="0" r="4" fill="#ff7a18"/><rect x="8" y="22" width="72" height="92" rx="12" fill="#0b1626" stroke="#ff7a18" stroke-width="4"/><rect x="20" y="36" width="48" height="26" rx="4" fill="none" stroke="#ff7a18" stroke-width="2.5" opacity="0.65"/><circle cx="28" cy="82" r="5" fill="#34d399"/><circle cx="44" cy="82" r="5" fill="#ff7a18" opacity="0.5"/><circle cx="60" cy="82" r="5" fill="#ff7a18" opacity="0.25"/></g>
+<line x1="291" y1="356" x2="318" y2="356" stroke="#ff7a18" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 5" opacity="0.9"/>
+<text x="304" y="342" font-family="Consolas, 'Courier New', monospace" font-size="10" font-weight="700" fill="#ff7a18" text-anchor="middle" letter-spacing="1">CRSF</text>
+<text x="176" y="468" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#9fb0c6" text-anchor="middle" letter-spacing="1.6">RADIO</text>
+<text x="176" y="488" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#64748b" text-anchor="middle">model · rates · switches</text>
+<text x="387" y="468" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#9fb0c6" text-anchor="middle" letter-spacing="1.4">ELRS TX MODULE</text>
+<text x="387" y="488" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#64748b" text-anchor="middle">ExpressLRS 3.4+ · Wi-Fi</text>
+<rect x="311" y="504" width="152" height="28" rx="14.0" ry="14.0" fill="#0a1727" stroke="#34d399" stroke-width="1.4" opacity="0.95"/><text x="387.0" y="522.32" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="700" fill="#34d399" text-anchor="middle" letter-spacing="0.5">WiFi Running…</text>
+<rect x="80" y="554" width="402" height="120" rx="12" ry="12" fill="#0b1626" stroke="#20344d" stroke-width="1.2"/>
+<text x="96" y="580" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#22d3ee" text-anchor="start" letter-spacing="1.2">STICK CHANNEL MAP  //  DEFAULT AETR</text>
+<text x="96" y="606" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#ff7a18" text-anchor="start">CH1</text>
+<text x="96" y="624" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="start">Roll</text>
+<text x="194" y="606" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#ff7a18" text-anchor="start">CH2</text>
+<text x="194" y="624" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="start">Pitch</text>
+<text x="292" y="606" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#34d399" text-anchor="start">CH3</text>
+<text x="292" y="624" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="start">Throttle</text>
+<text x="390" y="606" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#ff7a18" text-anchor="start">CH4</text>
+<text x="390" y="624" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="start">Yaw</text>
+<text x="96" y="654" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="500" fill="#64748b" text-anchor="start">CH9–CH16: switches</text>
+<text x="80" y="674" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#64748b" text-anchor="start">Keep the radio on — sticks stream over Wi-Fi.</text>
+<rect x="822" y="182" width="722" height="518" rx="20" ry="20" fill="url(#panel)" stroke="#243a55" stroke-width="1.6" filter="url(#shadow)"/>
+<path d="M 832 206 L 832 192 L 846 192" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1520 192 L 1534 192 L 1534 206" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 832 676 L 832 690 L 846 690" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 1520 690 L 1534 690 L 1534 676" fill="none" stroke="#3a5877" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="846" y="206" width="6" height="22" rx="3" ry="3" fill="#22d3ee" stroke="#243a55" stroke-width="0"/>
+<text x="862" y="223" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="700" fill="#22d3ee" text-anchor="start" letter-spacing="1.6">02  DJI GOGGLES 3  //  TINKERGLASS 0.5+</text>
+<text x="846" y="256" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#f1f5f9" text-anchor="start">Everything runs on the goggles</text>
+<g transform="translate(1412,204) scale(0.62)"><path d="M 8 58 Q 0 64 4 78" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.5"/><path d="M 152 58 Q 160 64 156 78" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" opacity="0.5"/><path d="M 16 44 Q 16 20 42 20 L 118 20 Q 144 20 144 44 L 144 66 Q 144 96 112 96 L 96 96 Q 80 96 80 78 Q 80 96 64 96 L 48 96 Q 16 96 16 66 Z" fill="#0b1626" stroke="#22d3ee" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="57" r="20" fill="none" stroke="#22d3ee" stroke-width="3.5"/><circle cx="110" cy="57" r="20" fill="none" stroke="#22d3ee" stroke-width="3.5"/><circle cx="50" cy="57" r="7" fill="#22d3ee" opacity="0.35"/><circle cx="110" cy="57" r="7" fill="#22d3ee" opacity="0.35"/><line x1="38" y1="18" x2="38" y2="10" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/><line x1="122" y1="18" x2="122" y2="10" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/></g>
+<rect x="852" y="288" width="662" height="102" rx="14" ry="14" fill="#0b1626" stroke="#223851" stroke-width="1.4"/>
+<rect x="852" y="304" width="5" height="70" rx="2.5" ry="2.5" fill="#22d3ee" stroke="#243a55" stroke-width="0"/>
+<text x="874" y="320" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#22d3ee" text-anchor="start">01</text>
+<text x="906" y="321" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="750" fill="#f1f5f9" text-anchor="start" letter-spacing="1.0">NETWORK</text>
+<text x="874" y="350" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="500" fill="#9fb0c6" text-anchor="start">2.4 GHz hotspot · 192.168.4.1</text>
+<rect x="1204" y="305" width="286" height="30" rx="15.0" ry="15.0" fill="#0a1a2a" stroke="#22d3ee" stroke-width="1.4" opacity="0.95"/><text x="1347.0" y="324.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#22d3ee" text-anchor="middle" letter-spacing="0.5">SSID  StickTime-G3 · WPA2</text>
+<text x="874" y="374" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#64748b" text-anchor="start">5 GHz OFF  ·  channel 6</text>
+<line x1="1183.0" y1="394" x2="1183.0" y2="416" stroke="#3f5d7d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 1177.0 409 L 1183.0 417 L 1189.0 409" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="852" y="422" width="662" height="102" rx="14" ry="14" fill="#0b1626" stroke="#223851" stroke-width="1.4"/>
+<rect x="852" y="438" width="5" height="70" rx="2.5" ry="2.5" fill="#ff7a18" stroke="#243a55" stroke-width="0"/>
+<text x="874" y="454" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#ff7a18" text-anchor="start">02</text>
+<text x="906" y="455" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="750" fill="#f1f5f9" text-anchor="start" letter-spacing="1.0">ELRS JOY</text>
+<text x="874" y="484" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="500" fill="#9fb0c6" text-anchor="start">Discovers module · UDP 11000 · /udpcontrol</text>
+<rect x="1306" y="439" width="184" height="30" rx="15.0" ry="15.0" fill="#081b18" stroke="#34d399" stroke-width="1.4" opacity="0.95"/><text x="1398.0" y="458.5" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#34d399" text-anchor="middle" letter-spacing="0.5">ACTIVE 250 Hz</text>
+<text x="874" y="508" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#64748b" text-anchor="start">one stream client at a time</text>
+<line x1="1183.0" y1="528" x2="1183.0" y2="550" stroke="#3f5d7d" stroke-width="2" stroke-linecap="round"/>
+<path d="M 1177.0 543 L 1183.0 551 L 1189.0 543" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="852" y="556" width="662" height="102" rx="14" ry="14" fill="#0b1626" stroke="#223851" stroke-width="1.4"/>
+<rect x="852" y="572" width="5" height="70" rx="2.5" ry="2.5" fill="#34d399" stroke="#243a55" stroke-width="0"/>
+<text x="874" y="588" font-family="Consolas, 'Courier New', monospace" font-size="12.5" font-weight="700" fill="#34d399" text-anchor="start">03</text>
+<text x="906" y="589" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="750" fill="#f1f5f9" text-anchor="start" letter-spacing="1.0">STICKTIME</text>
+<text x="874" y="618" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="500" fill="#9fb0c6" text-anchor="start">FPV simulator · 960×540 @ ~60 fps</text>
+<rect x="1204" y="573" width="286" height="30" rx="15.0" ry="15.0" fill="#0a1a2a" stroke="#34d399" stroke-width="1.4" opacity="0.95"/><text x="1347.0" y="592.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#34d399" text-anchor="middle" letter-spacing="0.5">3D optional: 1280×720 / eye</text>
+<text x="874" y="642" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#64748b" text-anchor="start">reads only the ELRS Joy stream</text>
+<text x="852" y="676" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#64748b" text-anchor="start">No preload · no /system writes · files live in the mod&#x27;s own run folder.</text>
+<text x="663.0" y="262" font-family="Consolas, 'Courier New', monospace" font-size="15" font-weight="800" fill="#22d3ee" text-anchor="middle" letter-spacing="1.8">2.4 GHz WI-FI</text>
+<text x="663.0" y="284" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="500" fill="#9fb0c6" text-anchor="middle">TX module joins the goggles hotspot</text>
+<path d="M 514 342 C 566 292 746 292 806 336" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowCyan)"/>
+<path d="M 808 392 C 746 442 566 442 516 400" fill="none" stroke="#ff7a18" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" marker-end="url(#arrowOrange)"/>
+<path d="M 655.8 347.48 A 7.199999999999999 7.199999999999999 0 0 1 670.2 347.48" fill="none" stroke="#22d3ee" stroke-width="1.728" stroke-linecap="round" opacity="0.95"/><path d="M 648.6 344.96 A 14.399999999999999 14.399999999999999 0 0 1 677.4 344.96" fill="none" stroke="#22d3ee" stroke-width="1.728" stroke-linecap="round" opacity="0.95"/><path d="M 641.4 342.44 A 21.599999999999998 21.599999999999998 0 0 1 684.6 342.44" fill="none" stroke="#22d3ee" stroke-width="1.728" stroke-linecap="round" opacity="0.95"/><circle cx="663.0" cy="350" r="3.024" fill="#22d3ee" opacity="0.95"/>
+<rect x="577.0" y="410" width="172" height="28" rx="14.0" ry="14.0" fill="#07131f" stroke="#22d3ee" stroke-width="1.4" opacity="0.95"/><text x="663.0" y="428.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#22d3ee" text-anchor="middle" letter-spacing="0.5">UDP 11000 · joystick</text>
+<rect x="557.0" y="452" width="212" height="28" rx="14.0" ry="14.0" fill="#160f08" stroke="#ff7a18" stroke-width="1.4" opacity="0.95"/><text x="663.0" y="470.14" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" fill="#ff7a18" text-anchor="middle" letter-spacing="0.5">HTTP /udpcontrol</text>
+<text x="663.0" y="510" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="500" fill="#64748b" text-anchor="middle">activation + stream</text>
+<rect x="56" y="730" width="1488" height="104" rx="16" ry="16" fill="#0c1828" stroke="#2a405a" stroke-width="1.4"/>
+<rect x="56" y="746" width="5" height="72" rx="2.5" ry="2.5" fill="#ff7a18" stroke="#243a55" stroke-width="0"/>
+<text x="78" y="764" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="800" fill="#ff7a18" text-anchor="start" letter-spacing="1.8">QUICK RULES</text>
+<text x="78" y="798" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#22d3ee" text-anchor="start">01</text>
+<text x="106" y="798" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="650" fill="#f1f5f9" text-anchor="start">Network ON · 2.4 GHz hotspot</text>
+<text x="106" y="818" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="500" fill="#64748b" text-anchor="start">5 GHz must be OFF</text>
+<text x="428" y="798" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#22d3ee" text-anchor="start">02</text>
+<text x="456" y="798" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="650" fill="#f1f5f9" text-anchor="start">ELRS Joy green ACTIVE 250 Hz</text>
+<text x="456" y="818" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="500" fill="#64748b" text-anchor="start">before opening StickTime</text>
+<text x="778" y="798" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#22d3ee" text-anchor="start">03</text>
+<text x="806" y="798" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="650" fill="#f1f5f9" text-anchor="start">Close ELRS Sticks first</text>
+<text x="806" y="818" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="500" fill="#64748b" text-anchor="start">one stream client at a time</text>
+<rect x="1160" y="754" width="358" height="56" rx="12" ry="12" fill="#1b0f12" stroke="#f87171" stroke-width="1.6"/>
+<text x="1180" y="779" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="800" fill="#f87171" text-anchor="start" letter-spacing="1.5">SAFETY</text>
+<text x="1180" y="798" font-family="Consolas, 'Courier New', monospace" font-size="13" font-weight="700" fill="#fecaca" text-anchor="start" letter-spacing="0.4">PROPS OFF · QUAD UNPLUGGED</text>
+<text x="56" y="880" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="start" letter-spacing="1.1">RADIO  →  ELRS TX  →  2.4 GHz HOTSPOT  →  NETWORK  →  ELRS JOY  →  STICKTIME</text><text x="1544" y="880" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="end" letter-spacing="1.1">v0.2.2 · December 2026</text>
+</svg>
