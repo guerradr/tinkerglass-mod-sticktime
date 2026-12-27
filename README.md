@@ -204,9 +204,10 @@ images/              logo, screenshots and the 60 fps gameplay GIF for the READM
   `sticktime_ui` dies without restoring (SIGKILL, crash, tgd stop), the pipe closes and the
   guard restores 2D timing and exits. Mono starts no guard process, and `tg_ui_reset_stale_3d()`
   at startup only forks if `/proc/display/timing` still shows VOP0 on 1901. Hardware validation
-  on the Goggles 3 (firmware 01.00.1600): timing 1901 during stereo, `kill -9` restored 2011
-  and left no guard/sim process, clean exit restored 2011 and left no processes; recorded in
-  `STATUS.md`.
+  of this display path on the Goggles 3 (firmware 01.00.1600, 0.2.1/0.2.2 builds): timing 1901
+  during stereo, `kill -9` restored 2011 and left no guard/sim process, clean exit restored
+  2011 and left no processes; recorded in `STATUS.md`. The 0.2.3 manifest/guard changes pass
+  host tests and the device build (`tg dev pack`); an on-goggles retest is still pending.
 - The UI presents in two modes: with the RC link up it converts the RGB565 frame straight to
   NV12 in the video-plane slot (`tg_ui_present_rgb565`, ~7 ms, 58-60 fps; in stereo each eye is
   converted into its own 1280x720 VOP slot, timing 1901); for the FAILSAFE / WAITING FOR RC
