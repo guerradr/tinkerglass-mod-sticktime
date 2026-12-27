@@ -4,9 +4,9 @@
   "sdk": "^1.6.0",
   "id": "guerradr_sticktime",
   "name": "StickTime",
-  "version": "0.2.2",
-  "summary": "StickTime FPV simulator, flown with an ELRS radio through ELRS Joy.",
-  "description": "Runs the StickTime FPV simulator (the StickTime Pi C host with the StickTime Lua game v1.11.0 plus a small stereo patch) full screen on the Goggles 3. It reads only the 84-byte RC snapshot stream of the ELRS Joy mod (run/guerradr_elrs_joy/stream.sock); turn ELRS Joy on first and close ELRS Sticks. The sticks fly the quad, the goggle joystick opens and navigates the menus, and the screen shows FAILSAFE when the RC link drops. Settings: stereo 3D (two-plane SBS, timing 1901, auto 960x540 mono / 1280x720 per stereo eye), render_res (auto / 640x360 / 960x540 / 1280x720 / 1920x1080) and input_source (dji_rc is a stub). The game's Show FPS setting drives a real presented-FPS counter at the bottom centre. Beta: tested on the Goggles 3 (firmware 01.00.1600, Tinkerglass 0.5.0 / SDK 1.6.0) with a real ELRS TX on the goggles hotspot.",
+  "version": "0.2.3",
+  "summary": "StickTime FPV simulator flown with an ELRS radio through ELRS Joy; optional 3D stereo uses the goggles' display HAL (off by default), and a local battery-MCU temperature is read from the system log.",
+  "description": "Runs the StickTime FPV simulator (the StickTime Pi C host with the StickTime Lua game v1.11.0 plus a small stereo patch) full screen on the Goggles 3. It reads only the 84-byte RC snapshot stream of the ELRS Joy mod (run/guerradr_elrs_joy/stream.sock); turn ELRS Joy on first and close ELRS Sticks. The sticks fly the quad, the goggle joystick opens and navigates the menus, and the screen shows FAILSAFE when the RC link drops. Settings: stereo 3D (off by default; uses the experimental display HAL path, outside the documented tg_ui API, to switch VOP0 to 3D timing 1901 and drive a second display plane VOP1, two-plane SBS, auto 960x540 mono / 1280x720 per stereo eye; restores 2D timing 2011 on exits and, through a short-lived detached timing-guard process that clears LD_PRELOAD, if the UI dies; mono starts no guard process), render_res (auto / 640x360 / 960x540 / 1280x720 / 1920x1080) and input_source (dji_rc is a stub). The game's Show FPS setting drives a real presented-FPS counter at the bottom centre. The UI also reads the last 256 KiB of /blackbox/system/system.log every 5 s (read-only) to append the battery MCU temperature to its local stats log (tmp NN.N C); the data is not shown on screen or sent anywhere. Beta: tested on the Goggles 3 (firmware 01.00.1600, Tinkerglass 0.5.0 / SDK 1.6.0) with a real ELRS TX on the goggles hotspot.",
   "authors": [{ "name": "adigu", "github": "https://github.com/guerradr" }],
   "license": "GPL-2.0-only (sticktime_sim, vendored StickTime Pi); AGPL-3.0-or-later (sticktime_ui)",
   "links": {
@@ -20,10 +20,13 @@
   "images": ["images/sticktime-bando.png"],
   "capabilities": [
     "full-screen StickTime FPV simulator app",
+    "starts sticktime_sim as a child program",
     "reads the ELRS Joy stream socket (84-byte ELRJ records, ABI v1)",
-    "a RAM-backed shared-memory frame buffer (memfd) and a key socket in its run dir",
-    "optional two-plane stereoscopic 3D (auto: 960x540 mono, 1280x720 per stereo eye)",
-    "render resolution setting"
+    "a RAM-backed shared-memory frame buffer (memfd) and a 0600 key socket in its run dir",
+    "render resolution setting",
+    "optional 3D stereo (stereo=sbs, off by default): uses the experimental DJI display HAL path outside the documented tg_ui API (duss_hal_display_timing_set) to switch VOP0 to timing 1901 and drives a second plane (VOP1) at 1280x720 per eye; restores 2D timing 2011 on exit or setup error; verified on Goggles 3 firmware 01.00.1600",
+    "while 3D stereo is configured: a short-lived detached timing-guard process (fork/setsid, LD_PRELOAD cleared) restores 2D display timing if the UI dies (SIGKILL/crash) and then exits; mono starts no guard process",
+    "reads the last 256 KiB of /blackbox/system/system.log every 5 s (read-only) to log the battery MCU temperature locally as tmp NN.N C; nothing is overlaid or uploaded"
   ],
   "config": {
     "stereo": {
@@ -32,7 +35,7 @@
       "default": "off",
       "options": ["off", "sbs"],
       "live": true,
-      "help": "Side-by-side stereoscopic view: each eye is rendered and shown on its own panel (left eye left camera, right eye right camera). Off = normal 2D. Takes effect on the next frame."
+      "help": "Side-by-side stereoscopic view: each eye is rendered and shown on its own panel (left eye left camera, right eye right camera). Off = normal 2D. Uses the experimental display HAL path (outside the documented tg_ui API) to switch VOP0 to 3D timing 1901 and drive a second plane (verified on Goggles 3 firmware 01.00.1600; restores 2D timing on exit and, through a short-lived stereo-only guard process, if the UI dies). Takes effect on the next frame."
     },
     "eye_sep": {
       "type": "int",
@@ -91,7 +94,7 @@
           "-ffunction-sections",
           "-fdata-sections",
           "-Wl,--gc-sections",
-          "-DSTP_VERSION=\"sticktime-gt-0.2.2\""
+          "-DSTP_VERSION=\"sticktime-gt-0.2.3\""
         ],
         "libs": ["m"]
       },

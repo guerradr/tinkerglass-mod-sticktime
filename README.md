@@ -27,7 +27,7 @@ All credit for StickTime's design, game and simulation belongs to juricabi — s
 
 ![Connection map: your radio and ELRS TX module join the goggles' 2.4 GHz hotspot; Network, ELRS Joy and StickTime pass the sticks to the simulator](images/sticktime-connection-map.png)
 
-> **Dev preview:** StickTime **0.2.2** and ELRS Joy **0.1.1** are attested and trusted, but the
+> **Dev preview:** StickTime **0.2.2** and ELRS Joy **0.1.2** are attested and trusted, but the
 > public `tinkerglass.org/app` site is still 0.4.0 and does not include the marketplace yet.
 > Until 0.5.0 is live there, use the 0.5.0 dev web app: install Node.js 24+, run
 > `npm install -g tinkerglass@latest` then `tg web`, and open `http://localhost:5199/app/`.
@@ -102,7 +102,7 @@ any change restarts the simulator with the new arguments:
 
 | Key | Values (default) | Effect |
 |---|---|---|
-| `stereo` | `off`, `sbs` (`off`) | `sbs`: stereoscopic 3D. The game renders left/right eyes side by side; the UI puts the left eye on VOP0 and the right eye on VOP1 with display timing 1901 (1280x720 per eye). Falls back to mono if the display setup fails; the 2D timing is restored on exit and if the UI process dies (timing guard). |
+| `stereo` | `off`, `sbs` (`off`) | `sbs`: stereoscopic 3D. The game renders left/right eyes side by side; the UI uses the experimental display HAL path (outside the documented `tg_ui` API) to put the left eye on VOP0 and the right eye on VOP1 with display timing 1901 (1280x720 per eye). Off by default; falls back to mono if the display setup fails. The 2D timing is restored on exit, and by a stereo-only timing guard if the UI process dies. |
 | `eye_sep` | 1..10 (`4`) | Eye separation in 3D: virtual baseline 0.02 m per step (4 = 0.08 m). |
 | `render_res` | `auto`, `640x360`, `960x540`, `1280x720`, `1920x1080` (`auto`) | Per-eye render size (mono: frame size). **`auto` = 960x540 in 2D and 1280x720 per eye in 3D** - the measured standards (mono 960x540 ~57-59 fps at 2x2; stereo 1280x720 ~31-40 fps at 1:1). Explicit: 640x360 = 3x upscale mono / 2x2 per stereo eye (~60 fps, the only stereo size that holds 60), 960x540 = 2x2 mono (stereo is a slow 4:3 upscale), 1280x720 = 1.5x mono / 1:1 per stereo eye, 1920x1080 = native mono 1:1 (very heavy in stereo). A change restarts the sim. |
 | `input_source` | `auto`, `elrs_wifi`, `dji_rc` (`auto`) | RC input backend. `auto`/`elrs_wifi` read the ELRS Joy stream socket; `dji_rc` is a stub (untested on RC 3 hardware, no sticks yet). |
@@ -125,19 +125,21 @@ firmware's record/snapshot button cannot be reached.
 
 - From the Tinkerglass web app's marketplace (**0.5.0 or newer**): select **Network** (official
   mod), **ELRS Joy** and **StickTime** under *Available mods*, then **Preview** and **Install**.
-  All three are trusted: the maintainers attested `guerradr_elrs_joy` v0.1.1 and
+  All three are trusted: the maintainers attested `guerradr_elrs_joy` v0.1.2 and
   `guerradr_sticktime` v0.2.2 after review in
   [tinkerglass-org/tinkerglass-mods](https://github.com/tinkerglass-org/tinkerglass-mods)
-  (issues #23 and #38). While the public `tinkerglass.org/app` site is still 0.4.0, start the
+  (issues #23/#48 and #38). While the public `tinkerglass.org/app` site is still 0.4.0, start the
   0.5.0 dev web app (`npm install -g tinkerglass@latest`, then `tg web`, open
   `http://localhost:5199/app/`) — see [TUTORIAL.md](TUTORIAL.md).
 - The release asset is `tinkerglass-mod.zip`, built by the repository's workflow
-  (`.github/workflows/ci.yml`, the shared `tinkerglass/…/mod-release.yml`) from the current release tag `v0.2.2` (0.2.0 added stereo 3D, the resolution ladder with auto
+  (`.github/workflows/ci.yml`, the shared `tinkerglass/…/mod-release.yml`) from the current release tag `v0.2.3` (0.2.0 added stereo 3D, the resolution ladder with auto
   standards, the real FPS counter and the RC input selector; 0.2.1 hardened it after the first
   review: RAM-backed shared-memory frame transport, a timing guard for abnormal UI exits, a
   0600 key socket, dead-code stripping, and toolkit/asset audit files; 0.2.2 adds the MCU
   temperature readout and fixes the stereo overlay/banner path, which squeezed both eyes into
-  one picture on screen).
+  one picture on screen; 0.2.3 addresses the second review: full manifest disclosure of the
+  stereo display HAL use, the battery-MCU system-log read and the timing guard, and the guard
+  now starts only in stereo mode and clears `LD_PRELOAD`).
 
 ## Layout
 
@@ -193,11 +195,18 @@ images/              logo, screenshots and the 60 fps gameplay GIF for the READM
   stereo SBS frame (left eye in `[0, w/2)`, right eye in `[w/2, w)`; additive after v0.1.0).
   Host tests and direct `sticktime_sim --video tg` runs without that environment variable still
   use a frame file (`run/guerradr_sticktime/frame`, or `--frame PATH`).
-- Display timing: stereo switches VOP0 to 3D timing 1901 through the display HAL; every normal
-  exit (`tg_ui_close`, SIGTERM/SIGINT) restores native 2D timing 2011 (fallback `{0,0,0}`).
-  A detached timing guard forked at UI start holds an `O_CLOEXEC` pipe; if `sticktime_ui` dies
-  without restoring (SIGKILL, crash, tgd stop), the pipe closes and the guard restores 2D
-  timing; `tg_ui_reset_stale_3d()` at the next start is the second line of defence.
+- Display timing (3D stereo only, off by default): with `stereo=sbs`, after setup succeeds the
+  UI uses the experimental DJI display HAL path (`duss_hal_display_timing_set`, outside the
+  documented `tg_ui` API) to switch VOP0 to 3D timing 1901 and drives VOP1 for the right eye.
+  Every normal exit (`tg_ui_close`, SIGTERM/SIGINT) or setup error restores native 2D timing
+  2011 (fallback `{0,0,0}`). Only when `stereo=sbs` is configured, a detached timing guard
+  (fork + setsid, child clears `LD_PRELOAD` and inherited fds) holds an `O_CLOEXEC` pipe; if
+  `sticktime_ui` dies without restoring (SIGKILL, crash, tgd stop), the pipe closes and the
+  guard restores 2D timing and exits. Mono starts no guard process, and `tg_ui_reset_stale_3d()`
+  at startup only forks if `/proc/display/timing` still shows VOP0 on 1901. Hardware validation
+  on the Goggles 3 (firmware 01.00.1600): timing 1901 during stereo, `kill -9` restored 2011
+  and left no guard/sim process, clean exit restored 2011 and left no processes; recorded in
+  `STATUS.md`.
 - The UI presents in two modes: with the RC link up it converts the RGB565 frame straight to
   NV12 in the video-plane slot (`tg_ui_present_rgb565`, ~7 ms, 58-60 fps; in stereo each eye is
   converted into its own 1280x720 VOP slot, timing 1901); for the FAILSAFE / WAITING FOR RC
@@ -319,8 +328,8 @@ stereo 640x360 holds 57-60 fps presented (`present` 8.7-9.5 ms) at `eye_sep=4` (
 baseline; human average IPD is ~63 mm = `eye_sep=3` with the 2 cm step - 3 is the statistical
 mean, 4 a mild hyperstereo the user preferred). All `eye_sep` values 2..10 measured the same
 frame rate. On any stereo setup failure the app logs a warning and restarts the sim in mono;
-VOP0's 2D timing is restored on exit/signals, by the timing guard if the UI dies, and by the
-stale-3D startup check.
+VOP0's 2D timing is restored on exit/signals, by the stereo-only timing guard if the UI dies,
+and by the stale-3D startup check.
 
 The UI spawns the sim at the configured `render_res` (`auto` default: 960x540 mono /
 1280x720 stereo); `sticktime_sim --size WxH [--ipd M] [--input SRC]` overrides it. The
@@ -328,9 +337,10 @@ UI logs `config: stereo=... eye_sep=... render_res=... input=...` at start and o
 `ui: N frames (X fps), sim .. Hz; blit .. ms, present .. ms; tmp NN.N C` every 2 s to the
 Tinkerglass log. The `tmp` field is the **battery pack MCU temperature** read from the newest
 DUSS7F `real_soc:...temperature:<tenths C>` line in `/blackbox/system/system.log` (last
-256 KiB, polled every 5 s; same source and parsing rules as
+256 KiB, polled every 5 s, read-only; same source and parsing rules as
 [flightdeck](https://github.com/kalabayevaltair/tinkerglass-mod-flightdeck)) and is `n/a` when
-the log or value is unavailable; nothing is drawn on screen for it.
+the log or value is unavailable; nothing is drawn on screen for it and nothing is sent
+anywhere. This read is disclosed in `mod.json` (description, summary and capabilities).
 Device measurements are recorded in `STATUS.md`.
 
 ## Credits

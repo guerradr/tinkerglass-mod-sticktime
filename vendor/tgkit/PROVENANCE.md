@@ -37,22 +37,30 @@ against that commit (`diff -u` with upstream `device/lib/ui/`).
    (`duss_hal_display_open(dev, &disp, 1)`) gets VIDEO0 for the right eye, each with 3
    1280x720 NV12 frames (stride 1280) allocated in the UI's ION client (`sdesc`/`sva`/
    `sbusy` in `tg_ui`, fields in `ui_internal.h`), and VOP0 is switched with
-   `duss_hal_display_timing_set {1901, 0, 0}`. The SBS frame (2 * eye width) has each eye
-   converted by `rgb565_to_nv12_eye()` (same LUTs; 2x2/1x1/4x4 fast paths and generic map) and
-   pushed to its VOP. On a live switch back to 2D the timing is restored and blending re-enabled
-   on VOP0 (VOP1 stays acquired so a re-enable reuses it); on `tg_ui_close` (normal exit and the
-   SIGTERM/SIGINT key loop) `tg_ui_stereo_close()` also releases the VOP1 plane. In both cases
-   VOP0's timing is restored (`2011`, verified via `/proc/display/timing`, falling back to
-   `{0,0,0}`) and blending is re-enabled on VOP0 for 2D frames. At startup
-   `tg_ui_reset_stale_3d()` forks a child that resets VOP0 to 2D timing if a SIGKILLed stereo
-   session left `/proc/display/timing` on 1901. In addition, `tg_ui_install_timing_guard()`
-   (called once from `src/ui_main.c` before `tg_ui_open`, while the process is single-threaded)
-   forks a detached guard process that holds the read end of an `O_CLOEXEC` pipe whose write
-   end the UI keeps: if `sticktime_ui` dies without restoring the timing (SIGKILL, crash, tgd
-   stop), the pipe closes and the guard restores VOP0 to 2D timing 2011 (fallback `{0,0,0}`)
-   through the HAL and logs `timing guard: parent gone, restored 2D timing (2011)`;
-   `tg_ui_close()` restores the timing first and then closes the write end, so
-   the guard sees 2D and exits. The host build stubs the guard.
+   `duss_hal_display_timing_set {1901, 0, 0}`. This is an experimental DJI display HAL path
+   outside the documented `tg_ui` API; stereo is off by default and the HAL timing calls only
+   run after `tg_ui_stereo_enable()` succeeds (mono never switches timing). The mod manifest
+   (`mod.json`) discloses the HAL use, the timing values and the guard. The SBS frame (2 * eye
+   width) has each eye converted by `rgb565_to_nv12_eye()` (same LUTs; 2x2/1x1/4x4 fast paths
+   and generic map) and pushed to its VOP. On a live switch back to 2D the timing is restored
+   and blending re-enabled on VOP0 (VOP1 stays acquired so a re-enable reuses it); on
+   `tg_ui_close` (normal exit and the SIGTERM/SIGINT key loop) `tg_ui_stereo_close()` also
+   releases the VOP1 plane. In both cases VOP0's timing is restored (`2011`, verified via
+   `/proc/display/timing`, falling back to `{0,0,0}`) and blending is re-enabled on VOP0 for 2D
+   frames. At startup `tg_ui_reset_stale_3d()` reads `/proc/display/timing` and only if a
+   SIGKILLed stereo session left VOP0 on 1901 forks a short-lived child that resets it to 2D
+   timing; that child clears `LD_PRELOAD` before touching the HAL. In addition,
+   `tg_ui_install_timing_guard()` is called from `src/ui_main.c` only when `stereo=sbs` is
+   configured (before `tg_ui_open` at startup, or once when a live config change switches from
+   mono to sbs, before the sim restarts and stereo timing is enabled), so mono sessions start no
+   guard process. It forks a detached guard process that holds the read end of an `O_CLOEXEC`
+   pipe whose write end the UI keeps; the child calls `setsid()`, clears `LD_PRELOAD` (as does
+   `tg_ui_reset_stale_3d`'s child) and closes inherited fds before touching the HAL. If
+   `sticktime_ui` dies without restoring the timing (SIGKILL, crash, tgd stop), the pipe closes
+   and the guard restores VOP0 to 2D timing 2011 (fallback `{0,0,0}`) through the HAL and logs
+   `timing guard: parent gone, restored 2D timing (2011)`; `tg_ui_close()` restores the timing
+   first and then closes the write end, so the guard sees 2D and exits. The host build stubs the
+   guard.
    `tg_ui_present_stereo_canvas()` sends the
    1920x1080 canvas (FAILSAFE / WAITING FOR RC STREAM banners, "Starting...", simulator-stopped
    message) to both VOPs identically (zero disparity). Letting `tg_ui_stereo_enable` fail

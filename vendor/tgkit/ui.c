@@ -804,17 +804,22 @@ static int reset_3d_timing_now(void) {
 void tg_ui_reset_stale_3d(void) {
     if (!vop0_is_3d_timing()) return;
     pid_t p = fork();
-    if (p == 0) _exit(reset_3d_timing_now());
+    if (p == 0) {
+        unsetenv("LD_PRELOAD");          /* never load the parent's preload into the reset helper */
+        _exit(reset_3d_timing_now());
+    }
     int st = -1;
     if (p > 0) waitpid(p, &st, 0);
     tgc_log('I', "ui", "stale 3D timing reset: %s",
             p > 0 && WIFEXITED(st) && WEXITSTATUS(st) == 0 ? "ok" : "failed");
 }
 
-/* Fork a small detached guard before any UI threads exist. It blocks on a pipe whose write
- * end the UI holds (O_CLOEXEC, so sticktime_sim does not inherit it); when the UI exits or
- * dies - including SIGKILL, a crash or a tgd stop that never reaches tg_ui_close - the pipe
- * closes, and the guard puts VOP0 back on 2D timing if it was left on 1901. On a clean close
+/* Fork a small detached guard before any UI threads exist. Only call this when 3D stereo may
+ * be used (stereo=sbs), so mono sessions spawn no extra process. It blocks on a pipe whose
+ * write end the UI holds (O_CLOEXEC, so sticktime_sim does not inherit it); when the UI exits
+ * or dies - including SIGKILL, a crash or a tgd stop that never reaches tg_ui_close - the pipe
+ * closes, and the guard puts VOP0 back on 2D timing if it was left on 1901, then exits. The
+ * child clears inherited LD_PRELOAD before touching the display HAL. On a clean close
  * tg_ui_close restores the timing first, so the guard only sees 2D and exits. */
 void tg_ui_install_timing_guard(void) {
     if (g_timing_guard_w >= 0) return;
@@ -832,6 +837,7 @@ void tg_ui_install_timing_guard(void) {
     }
     if (pid == 0) {
         setsid();
+        unsetenv("LD_PRELOAD");          /* same reason as reset_stale_3d */
         close(p[1]);
         for (int fd = 3; fd < 64; fd++)
             if (fd != p[0]) close(fd);
@@ -846,7 +852,7 @@ void tg_ui_install_timing_guard(void) {
     }
     close(p[0]);
     g_timing_guard_w = p[1];
-    tgc_log('I', "ui", "timing guard active (pid %d)", (int)pid);
+    tgc_log('I', "ui", "timing guard active (pid %d); mono sessions do not start it", (int)pid);
 }
 
 static void set_desc_geom(void *d, uint32_t w, uint32_t h, uint32_t stride) {

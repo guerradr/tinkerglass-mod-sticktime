@@ -450,7 +450,6 @@ int main(int argc, char **argv) {
     snprintf(sim, sizeof sim, "%s/sticktime_sim", dir);
     lut_init();
     tg_ui_reset_stale_3d();      /* after a SIGKILLed stereo session: VOP0 back to 2D timing */
-    tg_ui_install_timing_guard();
 
     frame_view_t fv;
     memset(&fv, 0, sizeof fv);
@@ -460,6 +459,10 @@ int main(int argc, char **argv) {
      * change restarts the sim with the new arguments) */
     st_config_t cfg, cfg_new;
     st_config_load(&cfg, NULL);
+    /* The display-timing guard is only needed when 3D stereo is requested; mono starts no
+     * helper process. The initial call happens before tg_ui_open; a live switch to sbs
+     * installs it once, before the sim restarts and stereo timing is enabled. */
+    if (!strcmp(cfg.stereo, "sbs")) tg_ui_install_timing_guard();
     char cur_size[32];
     float cur_ipd = 0;
     int cur_w = 0, cur_h = 0;
@@ -565,6 +568,7 @@ int main(int argc, char **argv) {
                 tgc_log('I', "sticktime", "config: stereo=%s eye_sep=%d render_res=%s input=%s%s", cfg_new.stereo,
                         cfg_new.eye_sep, cfg_new.render_res, cfg_new.input_source,
                         respawn ? " -> restarting sim" : "");
+                if (!strcmp(cfg_new.stereo, "sbs")) tg_ui_install_timing_guard();
                 cfg = cfg_new;
                 stereo_failed = false;
                 if (respawn) goto respawn;

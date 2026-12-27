@@ -47,7 +47,7 @@ Everything works anywhere — no router or internet connection is needed.
 
 > ### 🧪 Dev preview note (December 2026)
 >
-> StickTime **0.2.2** and ELRS Joy **0.1.1** are attested and trusted, but the public
+> StickTime **0.2.2** and ELRS Joy **0.1.2** are attested and trusted, but the public
 > `https://tinkerglass.org/app/` site is still **0.4.0** and does not show the marketplace yet.
 > Until 0.5.0 is live on tinkerglass.org, start the 0.5.0 dev web app:
 >
@@ -197,6 +197,16 @@ Changes are **live**: the simulator restarts by itself in about a second.
 | `eye_sep` | `4` | 3D depth strength: 1–10; 3 is about average human IPD, 4 is a mild hyperstereo (default); higher = stronger depth |
 | `render_res` | `auto` | `auto` = 960×540 in 2D / 1280×720 per eye in 3D. `640x360` is the choice for locked ~60 fps (mono and stereo). `1920x1080` is very heavy — stress test only |
 | `input_source` | `auto` | Keep `auto` (or `elrs_wifi`) to read the ELRS Joy stream. `dji_rc` is a placeholder and not ready |
+
+**3D stereo and the display:** 3D is **off by default**. Turning it on (`stereo=sbs`) uses the
+goggles' experimental display HAL path (outside the documented UI toolkit API) to switch the
+screens to 3D timing 1901. StickTime restores normal 2D timing 2011 on exit; while 3D is on, a
+small stereo-only guard process restores it if StickTime crashes or is killed. Mono mode starts
+no guard process. This path was tested on the Goggles 3 with firmware 01.00.1600.
+
+**Battery temperature log read:** while running, StickTime reads the last 256 KiB of
+`/blackbox/system/system.log` every 5 s (read-only) to add the battery pack MCU temperature to
+its own log line (`tmp 26.0 C`). The value is not shown on screen and is not sent anywhere.
 
 **Channel order:** StickTime expects **AETR** by default. If your radio uses a different order
 (TAER, etc.), either reorder the channels on your radio's model page or change `channel_order` in
